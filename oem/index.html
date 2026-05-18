@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com;">
+  <title>OEM Baby Sweater — Xưởng chuẩn xuất Etsy 20 tỷ | DAKUHO</title>
+  <meta name="description" content="Xưởng OEM Baby Sweater chuẩn xuất khẩu — đã xuất 20 tỷ qua Etsy. Đăng ký tư vấn 15 phút miễn phí với CEO DAKUHO.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #FFF9F8; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    @keyframes floatBlob {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(28px, -32px) scale(1.06); }
+      66% { transform: translate(-22px, 18px) scale(0.95); }
+    }
+
+    .fade-up { animation: fadeUp 0.75s cubic-bezier(.22,.68,0,1.2) forwards; opacity: 0; }
+    .d1 { animation-delay: 0.05s; } .d2 { animation-delay: 0.18s; }
+    .d3 { animation-delay: 0.30s; } .d4 { animation-delay: 0.42s; }
+    .d5 { animation-delay: 0.54s; } .d6 { animation-delay: 0.66s; }
+
+    .hover-lift { transition: transform .22s ease, box-shadow .22s ease; }
+    .hover-lift:hover { transform: translateY(-6px); box-shadow: 0 18px 44px rgba(45, 55, 72, 0.12); }
+
+    .btn-primary {
+      background: #E5859A;
+      color: #fff;
+      padding: 0.95rem 2rem;
+      font-weight: 700;
+      border-radius: 999px;
+      transition: background .2s ease, transform .15s ease, box-shadow .2s ease;
+      display: inline-flex; align-items: center; gap: .5rem;
+      box-shadow: 0 8px 24px rgba(229, 133, 154, 0.32);
+    }
+    .btn-primary:hover { background: #d56a83; transform: translateY(-2px); box-shadow: 0 12px 28px rgba(229, 133, 154, 0.4); }
+    .btn-primary:disabled { background: #d6c1c6; cursor: not-allowed; box-shadow: none; }
+
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #E5859A;
+    }
+
+    .brand-pill {
+      background: linear-gradient(135deg, #F4B6C2 0%, #FBD6DD 100%);
+      color: #2D3748;
+      padding: .35rem .9rem;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      display: inline-flex; align-items: center; gap: .4rem;
+    }
+
+    .stat-card { border-left: 3px solid #F4B6C2; }
+    .stat-num { color: #2D3748; }
+
+    .reason-card {
+      background: #fff;
+      border: 1px solid #F4E2E6;
+      border-radius: 18px;
+      padding: 2rem;
+      transition: all .25s ease;
+    }
+    .reason-card:hover { border-color: #F4B6C2; box-shadow: 0 16px 36px rgba(45, 55, 72, 0.08); transform: translateY(-4px); }
+
+    .reason-num {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #F4B6C2 0%, #E5859A 100%);
+      color: #fff; font-weight: 900; font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(229, 133, 154, 0.32);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.95rem 1.15rem;
+      background: #fff;
+      border: 1.5px solid #F4E2E6;
+      border-radius: 14px;
+      font-size: 0.98rem;
+      color: #2D3748;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .form-input:focus { outline: none; border-color: #E5859A; box-shadow: 0 0 0 4px rgba(244, 182, 194, 0.25); }
+    .form-input::placeholder { color: #B8A6AB; }
+
+    .form-label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #2D3748;
+      margin-bottom: 0.42rem;
+    }
+    .form-label .req { color: #E5859A; }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatBlob 14s ease-in-out infinite;
+    }
+    .blob-1 { width: 380px; height: 380px; background: #F4B6C2; top: -120px; right: -80px; }
+    .blob-2 { width: 320px; height: 320px; background: #FBD6DD; bottom: -120px; left: -100px; animation-delay: -7s; }
+
+    .success-card {
+      background: linear-gradient(135deg, #FFF9F8 0%, #FFF0F2 100%);
+      border: 2px solid #F4B6C2;
+      border-radius: 24px;
+      padding: 3rem 2rem;
+      text-align: center;
+    }
+    .checkmark {
+      width: 76px; height: 76px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F4B6C2 0%, #E5859A 100%);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1.4rem;
+      font-size: 2rem;
+      animation: pulseSoft 2s ease-in-out infinite;
+      box-shadow: 0 12px 32px rgba(229, 133, 154, 0.4);
+    }
+
+    ::selection { background: #F4B6C2; color: #2D3748; }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="text-gray-800 antialiased">
+
+  <!-- HERO -->
+  <section class="relative overflow-hidden px-6 md:px-16 lg:px-24 pt-20 pb-16">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="relative max-w-6xl mx-auto z-10">
+
+      <div class="fade-up d1 flex items-center gap-3">
+        <span class="brand-pill">🧶 DAKUHO OEM Division</span>
+        <span class="text-xs text-gray-400 hidden sm:inline">· anhducceo.com/oem</span>
+      </div>
+
+      <div class="mt-7 fade-up d2 max-w-4xl">
+        <h1 class="text-5xl md:text-7xl font-black tracking-tight leading-[1.05]" style="color:#1A202C">
+          Xưởng OEM<br>
+          <span style="background:linear-gradient(135deg,#E5859A 0%,#F4B6C2 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">Baby Sweater</span><br>
+          <span class="text-3xl md:text-5xl font-bold text-gray-600">chuẩn xuất Etsy 20 tỷ</span>
+        </h1>
+      </div>
+
+      <div class="mt-8 max-w-2xl fade-up d3">
+        <p class="text-lg md:text-xl font-light text-gray-600 leading-relaxed">
+          Brand mẹ &amp; bé Việt — bạn không cần tự tìm xưởng may. Chúng tôi đã xuất 5 năm sang Mỹ &amp; EU.
+          Đăng ký <strong style="color:#2D3748">15 phút tư vấn OEM miễn phí</strong> với CEO DAKUHO.
+        </p>
+      </div>
+
+      <div class="mt-10 flex flex-wrap items-center gap-4 fade-up d4">
+        <a href="#dang-ky" class="btn-primary">
+          Đăng ký tư vấn miễn phí
+          <span>→</span>
+        </a>
+        <a href="#tai-sao" class="text-sm font-semibold text-gray-500 hover:text-gray-800 transition">
+          Vì sao chọn DAKUHO?
+        </a>
+      </div>
+
+      <!-- STATS -->
+      <div class="mt-16 md:mt-20 grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10 fade-up d5">
+        <div class="stat-card pl-5 py-3">
+          <div class="text-3xl md:text-4xl font-black stat-num">20<span style="color:#E5859A"> tỷ</span></div>
+          <div class="text-xs font-semibold text-gray-400 mt-1 uppercase tracking-wide">Doanh thu Etsy / năm</div>
+        </div>
+        <div class="stat-card pl-5 py-3">
+          <div class="text-3xl md:text-4xl font-black stat-num">20</div>
+          <div class="text-xs font-semibold text-gray-400 mt-1 uppercase tracking-wide">Nhân sự chuyên Baby</div>
+        </div>
+        <div class="stat-card pl-5 py-3">
+          <div class="text-3xl md:text-4xl font-black stat-num">5<span style="color:#E5859A">+</span></div>
+          <div class="text-xs font-semibold text-gray-400 mt-1 uppercase tracking-wide">Năm xuất Mỹ &amp; EU</div>
+        </div>
+        <div class="stat-card pl-5 py-3">
+          <div class="text-3xl md:text-4xl font-black" style="color:#E5859A">100<span class="text-gray-700">%</span></div>
+          <div class="text-xs font-semibold text-gray-400 mt-1 uppercase tracking-wide">Cotton an toàn cho bé</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 3 LÝ DO -->
+  <section id="tai-sao" class="px-6 md:px-16 lg:px-24 py-20 bg-white">
+    <div class="max-w-6xl mx-auto">
+
+      <div class="mb-14 max-w-2xl">
+        <span class="section-label">Vì sao 30+ brand Việt chọn DAKUHO</span>
+        <h2 class="mt-4 text-3xl md:text-4xl font-black leading-tight" style="color:#1A202C">
+          Bạn được thừa hưởng chất lượng <span style="color:#E5859A">đã được Mỹ &amp; EU kiểm chứng</span>
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-7">
+
+        <div class="reason-card hover-lift">
+          <div class="reason-num">01</div>
+          <h3 class="mt-5 text-xl font-extrabold" style="color:#1A202C">Chuẩn xuất khẩu ngay sản phẩm đầu tiên</h3>
+          <p class="mt-3 text-gray-600 leading-relaxed text-[15px]">
+            Xưởng đã xuất <strong>20 tỷ baby sweater</strong> sang Mỹ &amp; EU qua Etsy. Chất lượng đạt tiêu chuẩn quốc tế ngay đơn đầu tiên — không phải làm thử rồi sửa.
+          </p>
+        </div>
+
+        <div class="reason-card hover-lift">
+          <div class="reason-num">02</div>
+          <h3 class="mt-5 text-xl font-extrabold" style="color:#1A202C">Đội ngũ 20 người — chuyên 100% baby</h3>
+          <p class="mt-3 text-gray-600 leading-relaxed text-[15px]">
+            Chỉ làm baby sweater, không làm tạp. Hiểu rõ <strong>size 0–24 tháng</strong>, chất len mềm an toàn cho da bé, đường may không cào da, không phai màu.
+          </p>
+        </div>
+
+        <div class="reason-card hover-lift">
+          <div class="reason-num">03</div>
+          <h3 class="mt-5 text-xl font-extrabold" style="color:#1A202C">Tag &amp; nhãn riêng — DAKUHO ẩn danh</h3>
+          <p class="mt-3 text-gray-600 leading-relaxed text-[15px]">
+            In tag, nhãn, hangtag, hộp đóng gói theo thương hiệu của bạn. <strong>Bạn là chủ thương hiệu</strong> — DAKUHO chỉ là xưởng sản xuất phía sau.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- FORM ĐĂNG KÝ -->
+  <section id="dang-ky" class="px-6 md:px-16 lg:px-24 py-20" style="background:#FFF9F8">
+    <div class="max-w-3xl mx-auto">
+
+      <!-- Container chứa cả form + success — JS sẽ toggle -->
+      <div id="form-wrap">
+        <div class="text-center mb-10">
+          <span class="section-label">Đăng ký tư vấn</span>
+          <h2 class="mt-4 text-3xl md:text-4xl font-black leading-tight" style="color:#1A202C">
+            15 phút trò chuyện <span style="color:#E5859A">— có thể đổi đời cả brand của bạn</span>
+          </h2>
+          <p class="mt-4 text-gray-600 leading-relaxed max-w-xl mx-auto">
+            CEO DAKUHO sẽ gọi lại trong vòng <strong>24h</strong>. Tư vấn miễn phí, không ràng buộc.
+            Bạn sẽ biết: MOQ, giá theo lô, thời gian sản xuất, và liệu DAKUHO có phù hợp với brand của bạn không.
+          </p>
+        </div>
+
+        <form
+          id="oem-form"
+          action="/api/oem-dang-ky"
+          method="POST"
+          class="bg-white rounded-3xl p-7 md:p-10 shadow-[0_20px_50px_rgba(45,55,72,0.06)] border border-pink-100">
+
+          <div class="space-y-5">
+
+            <div>
+              <label class="form-label" for="ho_ten">Họ và tên <span class="req">*</span></label>
+              <input
+                class="form-input"
+                type="text"
+                id="ho_ten"
+                name="ho_ten"
+                placeholder="Nguyễn Văn A"
+                required
+                minlength="2"
+                maxlength="100"
+                autocomplete="name">
+            </div>
+
+            <div>
+              <label class="form-label" for="email">Email <span class="req">*</span></label>
+              <input
+                class="form-input"
+                type="email"
+                id="email"
+                name="email"
+                placeholder="ban@thuonghieucuaban.com"
+                required
+                maxlength="100"
+                autocomplete="email">
+            </div>
+
+            <div>
+              <label class="form-label" for="dien_thoai">Số điện thoại <span class="req">*</span></label>
+              <input
+                class="form-input"
+                type="tel"
+                id="dien_thoai"
+                name="dien_thoai"
+                placeholder="0901 234 567"
+                required
+                pattern="[0-9 +().-]{8,20}"
+                maxlength="20"
+                autocomplete="tel">
+              <p class="mt-1.5 text-xs text-gray-400">CEO DAKUHO sẽ gọi trực tiếp số này trong 24h tới.</p>
+            </div>
+
+          </div>
+
+          <div class="mt-8 flex flex-col sm:flex-row items-center gap-4">
+            <button id="submit-btn" type="submit" class="btn-primary w-full sm:w-auto justify-center">
+              Đăng ký tư vấn OEM miễn phí
+              <span>→</span>
+            </button>
+            <p class="text-xs text-gray-400 sm:flex-1 text-center sm:text-left">
+              🔒 Thông tin của bạn được bảo mật. DAKUHO không gửi spam.
+            </p>
+          </div>
+
+          <div id="error-msg" class="hidden mt-5 text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3"></div>
+        </form>
+      </div>
+
+      <!-- Màn hình thành công, ẩn ban đầu -->
+      <div id="success-wrap" class="hidden">
+        <div class="success-card">
+          <div class="checkmark">✓</div>
+          <h2 class="text-2xl md:text-3xl font-black" style="color:#1A202C">
+            Cảm ơn <span id="success-name" style="color:#E5859A">Sếp</span>!
+          </h2>
+          <p class="mt-3 text-gray-600 leading-relaxed max-w-md mx-auto">
+            DAKUHO đã nhận được thông tin. CEO sẽ gọi điện cho bạn trong vòng <strong style="color:#2D3748">24h</strong>.
+          </p>
+          <p class="mt-2 text-sm text-gray-500">
+            Email xác nhận đã được gửi đến hộp thư của bạn. Vui lòng kiểm tra cả mục <em>Spam</em>.
+          </p>
+          <div class="mt-7 flex flex-wrap justify-center gap-3">
+            <a href="/" class="text-sm font-semibold px-5 py-2.5 rounded-full border border-pink-200 text-gray-600 hover:border-pink-400 hover:text-gray-900 transition">
+              Về trang chủ DAKUHO
+            </a>
+            <a href="/dat-lich" class="text-sm font-semibold px-5 py-2.5 rounded-full text-white" style="background:#E5859A">
+              Đặt lịch cụ thể luôn →
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="px-6 md:px-16 lg:px-24 py-12 border-t border-pink-50" style="background:#FFF9F8">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-6 text-sm">
+      <div>
+        <div class="font-black text-base" style="color:#1A202C">DAKUHO · OEM Baby Sweater</div>
+        <div class="text-gray-500 mt-1">Xưởng sản xuất riêng cho thương hiệu mẹ &amp; bé Việt Nam</div>
+      </div>
+      <div class="text-gray-500">
+        <a href="https://anhducceo.com" class="hover:text-gray-900 transition">Về CEO Nguyễn Anh Đức</a>
+        <span class="mx-3">·</span>
+        <a href="/dat-lich" class="hover:text-gray-900 transition">Đặt lịch họp</a>
+      </div>
+    </div>
+    <div class="max-w-6xl mx-auto mt-8 text-xs text-gray-400 text-center">
+      Tạo trong khóa <strong>Agent Boss Starter</strong> — agentboss.vn/starter
+    </div>
+  </footer>
+
+  <script>
+    const form = document.getElementById('oem-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const errorMsg = document.getElementById('error-msg');
+    const formWrap = document.getElementById('form-wrap');
+    const successWrap = document.getElementById('success-wrap');
+    const successName = document.getElementById('success-name');
+
+    function showError(text) {
+      errorMsg.textContent = text;
+      errorMsg.classList.remove('hidden');
+    }
+
+    function clearError() {
+      errorMsg.classList.add('hidden');
+      errorMsg.textContent = '';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const data = {
+        ho_ten: form.ho_ten.value.trim(),
+        email: form.email.value.trim(),
+        dien_thoai: form.dien_thoai.value.trim()
+      };
+
+      // Validate client-side
+      if (data.ho_ten.length < 2) return showError('Vui lòng nhập họ tên đầy đủ.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return showError('Email không hợp lệ.');
+      if (!/^[0-9 +().-]{8,20}$/.test(data.dien_thoai)) return showError('Số điện thoại không hợp lệ.');
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Đang gửi... <span class="ml-1 inline-block animate-spin">⏳</span>';
+
+      try {
+        const res = await fetch('/api/oem-dang-ky', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+
+        if (!res.ok || !result.success) {
+          throw new Error(result.error || 'Có lỗi xảy ra. Vui lòng thử lại sau.');
+        }
+
+        // Show success
+        const firstName = data.ho_ten.split(' ').pop() || 'Sếp';
+        successName.textContent = firstName;
+        formWrap.classList.add('hidden');
+        successWrap.classList.remove('hidden');
+        window.scrollTo({ top: successWrap.offsetTop - 80, behavior: 'smooth' });
+
+      } catch (err) {
+        showError(err.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Đăng ký tư vấn OEM miễn phí <span>→</span>';
+      }
+    });
+  </script>
+</body>
+</html>

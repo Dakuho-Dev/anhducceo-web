@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self';">
+<title>Đơn xin chi nội bộ — DAKUHO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #fff7f0 0%, #fef3c7 100%); min-height: 100vh; }
+  .brand-bg { background: linear-gradient(135deg, #F1641E 0%, #d94d0a 100%); }
+  .brand-text { color: #F1641E; }
+  .focus-brand:focus { outline: none; border-color: #F1641E; box-shadow: 0 0 0 3px rgba(241,100,30,0.15); }
+  .btn-brand { background: #F1641E; transition: all 0.2s; }
+  .btn-brand:hover:not(:disabled) { background: #d94d0a; transform: translateY(-1px); }
+  .btn-brand:disabled { opacity: 0.5; cursor: not-allowed; }
+  .nhom-card { transition: all 0.15s; cursor: pointer; }
+  .nhom-card.selected { border-color: #F1641E; background: #fff3ec; }
+  .nhom-card:hover:not(.selected) { background: #fafafa; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.3s ease-out; }
+</style>
+</head>
+<body class="py-8 px-4">
+  <div class="max-w-2xl mx-auto">
+
+    <!-- Header -->
+    <div class="text-center mb-8 fade-in">
+      <div class="inline-flex items-center gap-3 bg-white px-5 py-2 rounded-full shadow-sm mb-4">
+        <span class="text-2xl">💰</span>
+        <span class="font-semibold text-gray-700">DAKUHO — Duyệt chi nội bộ</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Gửi đơn xin chi</h1>
+      <p class="text-gray-600 mt-2">Điền form bên dưới, Sếp/Kế toán sẽ nhận thông báo trên Telegram</p>
+    </div>
+
+    <!-- Form card -->
+    <div id="form-card" class="bg-white rounded-2xl shadow-lg p-6 md:p-8 fade-in">
+      <form id="dnc-form" class="space-y-5">
+
+        <!-- Họ tên NV -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">👤 Họ tên nhân viên *</label>
+          <input id="ho_ten_nv" type="text" required maxlength="100"
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus-brand"
+            placeholder="VD: Nguyễn Văn A">
+        </div>
+
+        <!-- Số tiền -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">💰 Số tiền (VND) *</label>
+          <input id="so_tien" type="text" required inputmode="numeric"
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus-brand font-mono"
+            placeholder="VD: 6000000">
+          <p id="so-tien-hint" class="text-xs text-gray-500 mt-1.5">Nhập số nguyên VND (không dấu chấm/phẩy)</p>
+        </div>
+
+        <!-- Nhóm chi -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">📂 Nhóm chi *</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="nhom-card flex items-center gap-2.5 border-2 border-gray-200 rounded-xl p-3">
+              <input type="radio" name="nhom_chi" value="quang-cao" class="hidden">
+              <span class="text-xl">🎯</span><span class="text-sm font-medium">Quảng cáo</span>
+            </label>
+            <label class="nhom-card flex items-center gap-2.5 border-2 border-gray-200 rounded-xl p-3">
+              <input type="radio" name="nhom_chi" value="phan-mem" class="hidden">
+              <span class="text-xl">💻</span><span class="text-sm font-medium">Phần mềm</span>
+            </label>
+            <label class="nhom-card flex items-center gap-2.5 border-2 border-gray-200 rounded-xl p-3">
+              <input type="radio" name="nhom_chi" value="sample" class="hidden">
+              <span class="text-xl">🧪</span><span class="text-sm font-medium">Sample</span>
+            </label>
+            <label class="nhom-card flex items-center gap-2.5 border-2 border-gray-200 rounded-xl p-3">
+              <input type="radio" name="nhom_chi" value="van-hanh" class="hidden">
+              <span class="text-xl">🏢</span><span class="text-sm font-medium">Vận hành</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Mô tả -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">📝 Chi để làm gì? *</label>
+          <textarea id="mo_ta" required maxlength="500" rows="2"
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus-brand"
+            placeholder="VD: Nạp Etsy Ads cho shop DakuhoArt — campaign Halloween"></textarea>
+        </div>
+
+        <!-- Trả cho ai -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">💳 Trả cho ai / mua ở đâu? *</label>
+          <input id="tra_cho_ai" type="text" required maxlength="200"
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus-brand"
+            placeholder="VD: Etsy.com (TK PayPal Sếp) hoặc Mai - 0901xxx">
+        </div>
+
+        <!-- Link hóa đơn -->
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">🧾 Link hóa đơn / báo giá <span class="text-gray-400 text-xs">(không bắt buộc)</span></label>
+          <input id="link_hoa_don" type="url" maxlength="500"
+            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus-brand"
+            placeholder="https://drive.google.com/...">
+          <p class="text-xs text-gray-500 mt-1.5">Dán link Google Drive / Dropbox (phải bắt đầu https://)</p>
+        </div>
+
+        <!-- Submit -->
+        <button id="submit-btn" type="submit"
+          class="w-full btn-brand text-white font-semibold py-4 rounded-xl text-lg shadow-md">
+          📤 Gửi đơn xin chi
+        </button>
+
+        <p id="form-err" class="hidden text-red-600 text-sm text-center font-medium"></p>
+      </form>
+    </div>
+
+    <!-- Success card (ẩn ban đầu) -->
+    <div id="success-card" class="hidden bg-white rounded-2xl shadow-lg p-8 text-center fade-in">
+      <div class="text-6xl mb-4">✅</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Đã gửi đơn thành công!</h2>
+      <p class="text-gray-600 mb-1">Mã đơn của bạn: <span id="success-id" class="font-mono font-bold brand-text"></span></p>
+      <p id="success-msg" class="text-gray-700 mt-4 mb-6"></p>
+      <button onclick="location.reload()" class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 rounded-xl font-medium">
+        Gửi đơn khác
+      </button>
+    </div>
+
+    <p class="text-center text-xs text-gray-400 mt-8">
+      Hệ thống nội bộ DAKUHO · Bài 14 — Agent Boss Starter
+    </p>
+  </div>
+
+<script>
+  // Nhóm chi card highlight
+  document.querySelectorAll('input[name="nhom_chi"]').forEach(input => {
+    input.addEventListener('change', () => {
+      document.querySelectorAll('.nhom-card').forEach(c => c.classList.remove('selected'));
+      if (input.checked) input.closest('.nhom-card').classList.add('selected');
+    });
+  });
+
+  // Format số tiền hint live
+  const tienInput = document.getElementById('so_tien');
+  const hint = document.getElementById('so-tien-hint');
+  tienInput.addEventListener('input', () => {
+    const raw = tienInput.value.replace(/[^0-9]/g, '');
+    tienInput.value = raw;
+    if (raw) {
+      const n = parseInt(raw, 10);
+      hint.textContent = '= ' + n.toLocaleString('vi-VN') + ' VND';
+      hint.className = 'text-xs brand-text font-semibold mt-1.5';
+    } else {
+      hint.textContent = 'Nhập số nguyên VND (không dấu chấm/phẩy)';
+      hint.className = 'text-xs text-gray-500 mt-1.5';
+    }
+  });
+
+  // Form submit
+  const form = document.getElementById('dnc-form');
+  const btn = document.getElementById('submit-btn');
+  const errEl = document.getElementById('form-err');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+
+    const nhomChiInput = document.querySelector('input[name="nhom_chi"]:checked');
+    if (!nhomChiInput) {
+      errEl.textContent = 'Vui lòng chọn nhóm chi';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    const payload = {
+      ho_ten_nv: document.getElementById('ho_ten_nv').value.trim(),
+      so_tien: parseInt(tienInput.value, 10),
+      nhom_chi: nhomChiInput.value,
+      mo_ta: document.getElementById('mo_ta').value.trim(),
+      tra_cho_ai: document.getElementById('tra_cho_ai').value.trim(),
+      link_hoa_don: document.getElementById('link_hoa_don').value.trim()
+    };
+
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang gửi...';
+
+    try {
+      const res = await fetch('/api/duyet-chi/nop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        errEl.textContent = data.error || 'Có lỗi xảy ra';
+        errEl.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = '📤 Gửi đơn xin chi';
+        return;
+      }
+
+      // Show success
+      document.getElementById('form-card').classList.add('hidden');
+      const succ = document.getElementById('success-card');
+      succ.classList.remove('hidden');
+      document.getElementById('success-id').textContent = '#' + data.id;
+      document.getElementById('success-msg').textContent = data.message || '';
+
+    } catch (err) {
+      errEl.textContent = 'Lỗi kết nối, thử lại';
+      errEl.classList.remove('hidden');
+      btn.disabled = false;
+      btn.textContent = '📤 Gửi đơn xin chi';
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+// POST /api/dat-lich
+// Creates a booking, sends confirmation email + Telegram notification
+
+const RESEND_API_KEY = 're_BAKQSFHR_QJcQBBbju2UoPSz5Z1iuLib4';
+const TELEGRAM_TOKEN = '8635731198:AAGcPd6jYkHdhK5yizrFpOUh7JN8m5TEakU';
+const TELEGRAM_CHAT_ID = '1492755938';
+const FROM_EMAIL = 'lich@anhducceo.com';
+const CEO_NAME = 'Nguyễn Anh Đức';
+
+export async function onRequestPost({ request, env }) {
+  // Handle CORS preflight
+  if (request.method === 'OPTIONS') {
+    return corsResponse();
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ success: false, error: 'Invalid JSON' }, 400);
+  }
+
+  const { name, email, phone, topic, note, date, time_start, time_end } = body;
+
+  // Validate required fields
+  if (!name || !email || !topic || !date || !time_start || !time_end) {
+    return json({ success: false, error: 'Thiếu thông tin bắt buộc' }, 400);
+  }
+
+  // Email format check
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ success: false, error: 'Email không hợp lệ' }, 400);
+  }
+
+  // 24h advance check
+  const now = new Date();
+  const bookingTime = new Date(date + 'T' + time_start + ':00+07:00');
+  if ((bookingTime - now) < 24 * 60 * 60 * 1000) {
+    return json({ success: false, error: 'Cần đặt lịch trước ít nhất 24 giờ' }, 400);
+  }
+
+  // Check slot is still available
+  const existing = await env.abs_booking
+    .prepare('SELECT id FROM bookings WHERE date = ? AND time_start = ? AND status != ?')
+    .bind(date, time_start, 'cancelled')
+    .first();
+
+  if (existing) {
+    return json({ success: false, error: 'Khung giờ này đã được đặt, vui lòng chọn giờ khác!' }, 409);
+  }
+
+  // Save booking to D1
+  const result = await env.abs_booking
+    .prepare(`INSERT INTO bookings (name, email, phone, topic, date, time_start, time_end, status)
+              VALUES (?, ?, ?, ?, ?, ?, ?, 'confirmed')`)
+    .bind(name, email, phone || '', topic, date, time_start, time_end)
+    .run();
+
+  const bookingId = result.meta?.last_row_id;
+
+  // Format date Vietnamese
+  const dateObj = new Date(date + 'T00:00:00');
+  const weekdays = ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+  const dayName = weekdays[dateObj.getDay()];
+  const dateVi = `${dayName}, ${dateObj.getDate()}/${dateObj.getMonth()+1}/${dateObj.getFullYear()}`;
+
+  // Generate .ics calendar file
+  const icsContent = generateICS({ name, email, date, time_start, time_end, topic, note });
+
+  // Send confirmation email via Resend
+  await sendConfirmationEmail({ name, email, dateVi, time_start, time_end, topic, icsContent });
+
+  // Send Telegram notification to CEO
+  await sendTelegramNotification({ name, email, phone, dateVi, time_start, time_end, topic, note, bookingId });
+
+  return json({ success: true, bookingId });
+}
+
+export async function onRequestOptions() {
+  return corsResponse();
+}
+
+// ─── ICS Generator ───────────────────────────────────────────────────────────
+function generateICS({ name, email, date, time_start, time_end, topic, note }) {
+  const dtStart = formatICSDate(date, time_start);
+  const dtEnd = formatICSDate(date, time_end);
+  const now = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//DAKUHO//AnhDucCEO//VI',
+    'CALSCALE:GREGORIAN',
+    'METHOD:REQUEST',
+    'BEGIN:VEVENT',
+    `UID:booking-${date}-${time_start.replace(':','')}@anhducceo.com`,
+    `DTSTAMP:${now}`,
+    `DTSTART;TZID=Asia/Ho_Chi_Minh:${dtStart}`,
+    `DTEND;TZID=Asia/Ho_Chi_Minh:${dtEnd}`,
+    `SUMMARY:Tư vấn 1:1 với ${CEO_NAME} — ${topic}`,
+    `DESCRIPTION:Chủ đề: ${topic}\\n${note ? 'Ghi chú: ' + note + '\\n' : ''}\\nCảm ơn bạn đã đặt lịch!`,
+    `ORGANIZER;CN=${CEO_NAME}:mailto:${FROM_EMAIL}`,
+    `ATTENDEE;CN=${name};RSVP=TRUE:mailto:${email}`,
+    'STATUS:CONFIRMED',
+    'SEQUENCE:0',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT30M',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Nhắc nhở: Buổi tư vấn bắt đầu sau 30 phút',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+}
+
+function formatICSDate(date, time) {
+  return date.replace(/-/g, '') + 'T' + time.replace(':', '') + '00';
+}
+
+// ─── Send Email via Resend ────────────────────────────────────────────────────
+async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end, topic, icsContent }) {
+  const icsBase64 = btoa(unescape(encodeURIComponent(icsContent)));
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><style>
+  body { font-family: Inter, Arial, sans-serif; background: #f9fafb; margin: 0; padding: 0; }
+  .wrap { max-width: 560px; margin: 32px auto; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .header { background: #F1641E; padding: 32px 32px 24px; color: white; }
+  .header h1 { margin: 0 0 4px; font-size: 22px; }
+  .header p { margin: 0; opacity: 0.85; font-size: 14px; }
+  .body { padding: 32px; }
+  .info-box { background: #fff3ec; border-radius: 12px; padding: 20px; margin: 20px 0; border: 1px solid #fde0cc; }
+  .info-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+  .info-row:last-child { margin-bottom: 0; }
+  .label { color: #9ca3af; }
+  .value { font-weight: 600; color: #111827; }
+  .note { font-size: 13px; color: #6b7280; margin-top: 20px; padding-top: 20px; border-top: 1px solid #f3f4f6; }
+  .footer { background: #f9fafb; padding: 20px 32px; text-align: center; font-size: 12px; color: #9ca3af; }
+</style></head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>✅ Đặt lịch thành công!</h1>
+    <p>Xác nhận tư vấn 1:1 với ${CEO_NAME}</p>
+  </div>
+  <div class="body">
+    <p style="font-size:15px;color:#374151">Xin chào <strong>${name}</strong>,</p>
+    <p style="font-size:14px;color:#6b7280">Lịch tư vấn của bạn đã được xác nhận. File <strong>.ics</strong> đính kèm — bạn có thể thêm vào Google Calendar / Outlook.</p>
+
+    <div class="info-box">
+      <div class="info-row">
+        <span class="label">📅 Ngày</span>
+        <span class="value">${dateVi}</span>
+      </div>
+      <div class="info-row">
+        <span class="label">⏰ Giờ</span>
+        <span class="value">${time_start} – ${time_end} (45 phút)</span>
+      </div>
+      <div class="info-row">
+        <span class="label">💬 Chủ đề</span>
+        <span class="value">${topic}</span>
+      </div>
+      <div class="info-row">
+        <span class="label">👤 Tư vấn bởi</span>
+        <span class="value">${CEO_NAME} — CEO DAKUHO</span>
+      </div>
+    </div>
+
+    <p style="font-size:14px;color:#374151">Link gặp mặt sẽ được gửi riêng trước buổi hẹn. Nếu cần thay đổi, vui lòng liên hệ sớm qua Facebook.</p>
+
+    <div class="note">
+      📎 File lịch <strong>booking.ics</strong> đính kèm trong email này — click để thêm vào lịch của bạn.
+    </div>
+  </div>
+  <div class="footer">
+    <strong>Nguyễn Anh Đức</strong> · CEO & Founder DAKUHO · anhducceo.com<br/>
+    <a href="https://web.facebook.com/kcvn.anhduc" style="color:#F1641E">Facebook</a>
+  </div>
+</div>
+</body>
+</html>`;
+
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: `${CEO_NAME} <${FROM_EMAIL}>`,
+      to: [email],
+      subject: `✅ Xác nhận lịch tư vấn ${time_start} ${dateVi}`,
+      html,
+      attachments: [{
+        filename: 'lich-tu-van.ics',
+        content: icsBase64
+      }]
+    })
+  });
+}
+
+// ─── Telegram Notification ────────────────────────────────────────────────────
+async function sendTelegramNotification({ name, email, phone, dateVi, time_start, time_end, topic, note, bookingId }) {
+  const msg = `📅 *ĐẶT LỊCH MỚI #${bookingId}*\n\n` +
+    `👤 *${name}*\n` +
+    `📧 ${email}\n` +
+    `📱 ${phone || 'Không có'}\n\n` +
+    `📆 ${dateVi}\n` +
+    `⏰ ${time_start} – ${time_end}\n` +
+    `💬 ${topic}\n` +
+    (note ? `📝 ${note}\n` : '') +
+    `\n_Kiểm tra tại anhducceo.com/dat-lich_`;
+
+  await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: TELEGRAM_CHAT_ID,
+      text: msg,
+      parse_mode: 'Markdown'
+    })
+  });
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    }
+  });
+}
+
+function corsResponse() {
+  return new Response(null, {
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    }
+  });
+}

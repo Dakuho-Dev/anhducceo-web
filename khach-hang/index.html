@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com;">
+  <title>Sổ khách hàng OEM — DAKUHO</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #FFF9F8; }
+
+    .btn-primary {
+      background: #E5859A; color: #fff;
+      padding: 0.7rem 1.5rem; font-weight: 700; border-radius: 999px;
+      transition: background .2s, transform .15s;
+      display: inline-flex; align-items: center; gap: .4rem;
+    }
+    .btn-primary:hover { background: #d56a83; }
+    .btn-primary:disabled { background: #d6c1c6; cursor: not-allowed; }
+
+    .btn-ghost {
+      padding: 0.55rem 1.2rem; font-weight: 600; border-radius: 999px;
+      border: 1.5px solid #F4E2E6; color: #4A5568;
+      transition: all .15s;
+    }
+    .btn-ghost:hover { border-color: #E5859A; color: #2D3748; }
+
+    .form-input {
+      width: 100%; padding: 0.85rem 1.1rem;
+      background: #fff; border: 1.5px solid #F4E2E6;
+      border-radius: 12px; font-size: 0.95rem; color: #2D3748;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .form-input:focus { outline: none; border-color: #E5859A; box-shadow: 0 0 0 4px rgba(244,182,194,0.25); }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: .3rem;
+      padding: .25rem .7rem; border-radius: 999px;
+      font-size: .73rem; font-weight: 700;
+      letter-spacing: .02em;
+    }
+    .status-Moi      { background: #FEF3C7; color: #92400E; }
+    .status-DaGoi    { background: #DBEAFE; color: #1E40AF; }
+    .status-DamPhan  { background: #FCE7F3; color: #9D174D; }
+    .status-KyHopDong{ background: #D1FAE5; color: #065F46; }
+    .status-Mat      { background: #E5E7EB; color: #374151; }
+
+    .row-hover { transition: background .15s; }
+    .row-hover:hover { background: #FFF9F8; }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(45,55,72,0.55);
+      display: none; align-items: center; justify-content: center;
+      z-index: 100; padding: 1rem;
+      backdrop-filter: blur(4px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      background: #fff; border-radius: 20px;
+      max-width: 640px; width: 100%;
+      max-height: 88vh; overflow-y: auto;
+      padding: 2rem;
+      box-shadow: 0 30px 60px rgba(45,55,72,0.25);
+    }
+
+    .timeline-item {
+      position: relative; padding-left: 1.5rem;
+      padding-bottom: 1.2rem;
+      border-left: 2px solid #F4E2E6;
+    }
+    .timeline-item:last-child { border-left-color: transparent; padding-bottom: 0; }
+    .timeline-dot {
+      position: absolute; left: -7px; top: 0;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #E5859A; border: 2px solid #FFF9F8;
+    }
+
+    @keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+    .fade-in { animation: fadeUp .25s ease forwards; }
+  </style>
+</head>
+<body class="antialiased" style="color:#2D3748">
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="login-screen" class="min-h-screen flex items-center justify-center px-6">
+  <div class="max-w-md w-full">
+    <div class="text-center mb-8">
+      <div class="inline-block px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase" style="background:linear-gradient(135deg,#F4B6C2 0%,#FBD6DD 100%);color:#2D3748">
+        🔐 DAKUHO Admin
+      </div>
+      <h1 class="mt-5 text-3xl font-black" style="color:#1A202C">Sổ khách hàng OEM</h1>
+      <p class="mt-2 text-sm text-gray-500">Đăng nhập để xem danh sách lead từ trang /oem</p>
+    </div>
+
+    <div class="bg-white rounded-3xl p-8 shadow-[0_20px_50px_rgba(45,55,72,0.06)] border border-pink-100">
+      <form id="login-form">
+        <label class="block text-sm font-semibold mb-2" for="login-pass">Mật khẩu</label>
+        <input
+          type="password"
+          id="login-pass"
+          class="form-input"
+          placeholder="Nhập mật khẩu sổ khách hàng"
+          required
+          autofocus
+          autocomplete="current-password">
+        <button type="submit" id="login-btn" class="btn-primary mt-5 w-full justify-center">
+          Đăng nhập →
+        </button>
+        <div id="login-error" class="hidden mt-4 text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-2.5"></div>
+      </form>
+    </div>
+
+    <div class="mt-6 text-center text-xs text-gray-400">
+      <a href="/" class="hover:text-gray-700">← Về trang chủ DAKUHO</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashboard" class="hidden min-h-screen">
+
+  <!-- Header -->
+  <header class="border-b border-pink-100 bg-white sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-black" style="background:linear-gradient(135deg,#F4B6C2 0%,#E5859A 100%)">D</div>
+        <div>
+          <div class="font-extrabold text-base leading-tight" style="color:#1A202C">Sổ khách hàng OEM</div>
+          <div class="text-xs text-gray-400 leading-tight">DAKUHO · anhducceo.com/khach-hang</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="export-btn" class="btn-ghost text-sm">
+          ⬇ Xuất CSV
+        </button>
+        <button id="logout-btn" class="btn-ghost text-sm">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+
+    <!-- Stats -->
+    <div id="stats-row" class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8"></div>
+
+    <!-- Filter bar -->
+    <div class="bg-white rounded-2xl p-5 mb-5 border border-pink-100 flex flex-wrap items-center gap-3">
+      <input id="filter-search" type="text" placeholder="🔍 Tìm theo tên / email / SĐT..." class="form-input flex-1 min-w-[200px]">
+      <select id="filter-status" class="form-input md:max-w-[200px]">
+        <option value="">— Tất cả trạng thái —</option>
+        <option value="Mới">Mới</option>
+        <option value="Đã gọi">Đã gọi</option>
+        <option value="Đang đàm phán">Đang đàm phán</option>
+        <option value="Ký hợp đồng">Ký hợp đồng</option>
+        <option value="Mất">Mất</option>
+      </select>
+      <button id="refresh-btn" class="btn-ghost text-sm">⟳ Làm mới</button>
+    </div>
+
+    <!-- Table desktop / Cards mobile -->
+    <div id="kh-table-wrap" class="bg-white rounded-2xl border border-pink-100 overflow-hidden">
+      <!-- Desktop table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="border-b border-pink-100 bg-pink-50/40">
+            <tr class="text-left text-xs uppercase tracking-wider text-gray-500">
+              <th class="px-5 py-3.5 font-bold">Khách hàng</th>
+              <th class="px-5 py-3.5 font-bold">Liên hệ</th>
+              <th class="px-5 py-3.5 font-bold">Trạng thái</th>
+              <th class="px-5 py-3.5 font-bold">Ngày đăng ký</th>
+              <th class="px-5 py-3.5 font-bold text-right">Hành động</th>
+            </tr>
+          </thead>
+          <tbody id="kh-tbody"></tbody>
+        </table>
+      </div>
+      <!-- Mobile cards -->
+      <div id="kh-cards" class="md:hidden divide-y divide-pink-50"></div>
+
+      <div id="kh-empty" class="hidden text-center py-16 px-6 text-gray-400">
+        <div class="text-4xl mb-3">📭</div>
+        <div class="font-semibold text-gray-500">Chưa có lead nào</div>
+        <div class="text-sm mt-1">Khi khách điền form ở /oem, lead sẽ xuất hiện ở đây.</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== MODAL: CHI TIẾT + ACTIVITIES ===== -->
+<div id="detail-modal" class="modal-bg">
+  <div class="modal-card fade-in">
+    <div class="flex items-start justify-between mb-5">
+      <div>
+        <div class="text-xs font-bold tracking-widest uppercase" style="color:#E5859A">Chi tiết khách hàng</div>
+        <h3 id="d-name" class="text-2xl font-black mt-1" style="color:#1A202C">—</h3>
+        <div class="mt-1 flex items-center gap-2 text-sm text-gray-500">
+          <span id="d-email">—</span>
+          <span>·</span>
+          <span id="d-phone">—</span>
+        </div>
+      </div>
+      <button onclick="closeDetail()" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">×</button>
+    </div>
+
+    <!-- Status update -->
+    <div class="mb-5 p-4 rounded-xl bg-pink-50/40 border border-pink-100">
+      <div class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Cập nhật trạng thái</div>
+      <div class="flex flex-wrap gap-2">
+        <button class="status-btn" data-status="Mới">Mới</button>
+        <button class="status-btn" data-status="Đã gọi">Đã gọi</button>
+        <button class="status-btn" data-status="Đang đàm phán">Đang đàm phán</button>
+        <button class="status-btn" data-status="Ký hợp đồng">Ký hợp đồng</button>
+        <button class="status-btn" data-status="Mất">Mất</button>
+      </div>
+    </div>
+
+    <!-- Ghi chú -->
+    <div class="mb-5">
+      <div class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Ghi chú riêng</div>
+      <textarea id="d-ghichu" class="form-input" rows="2" placeholder="Note nhanh về khách này..."></textarea>
+      <button id="save-ghichu-btn" class="mt-2 text-xs font-semibold text-gray-500 hover:text-gray-900 transition">💾 Lưu ghi chú</button>
+    </div>
+
+    <!-- Add Activity -->
+    <div class="mb-5 p-4 rounded-xl border border-pink-100">
+      <div class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">+ Thêm hoạt động</div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <select id="act-loai" class="form-input">
+          <option value="Gọi">📞 Gọi</option>
+          <option value="Gặp">🤝 Gặp</option>
+          <option value="Email">✉️ Email</option>
+          <option value="Báo giá">📋 Báo giá</option>
+          <option value="Khác">📌 Khác</option>
+        </select>
+        <input id="act-noidung" class="form-input col-span-2" placeholder="Nội dung trao đổi...">
+      </div>
+      <button id="add-act-btn" class="btn-primary text-sm">Thêm hoạt động</button>
+    </div>
+
+    <!-- Timeline -->
+    <div>
+      <div class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">Timeline hoạt động</div>
+      <div id="timeline" class="text-sm"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ─── STATE ─────────────────────────────────────────────
+  let allKh = [];
+  let currentKhId = null;
+
+  // ─── LOGIN ─────────────────────────────────────────────
+  const loginScreen = document.getElementById('login-screen');
+  const dashboard = document.getElementById('dashboard');
+  const loginForm = document.getElementById('login-form');
+  const loginBtn = document.getElementById('login-btn');
+  const loginError = document.getElementById('login-error');
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginError.classList.add('hidden');
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Đang đăng nhập...';
+
+    const pass = document.getElementById('login-pass').value;
+    try {
+      const res = await fetch('/api/kh-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pass })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Sai mật khẩu');
+      loginScreen.classList.add('hidden');
+      dashboard.classList.remove('hidden');
+      await loadList();
+    } catch (err) {
+      loginError.textContent = err.message;
+      loginError.classList.remove('hidden');
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Đăng nhập →';
+    }
+  });
+
+  // Auto-check session on load
+  (async () => {
+    try {
+      const res = await fetch('/api/kh-list');
+      if (res.ok) {
+        loginScreen.classList.add('hidden');
+        dashboard.classList.remove('hidden');
+        await loadList();
+      }
+    } catch {}
+  })();
+
+  // ─── LOGOUT ────────────────────────────────────────────
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    await fetch('/api/kh-logout', { method: 'POST' });
+    location.reload();
+  });
+
+  // ─── LIST ──────────────────────────────────────────────
+  async function loadList() {
+    const res = await fetch('/api/kh-list');
+    if (!res.ok) { location.reload(); return; }
+    const { khach_hang } = await res.json();
+    allKh = khach_hang || [];
+    renderList();
+    renderStats();
+  }
+
+  function renderStats() {
+    const counts = { 'Mới': 0, 'Đã gọi': 0, 'Đang đàm phán': 0, 'Ký hợp đồng': 0, 'Mất': 0 };
+    allKh.forEach(k => { if (counts[k.trang_thai] !== undefined) counts[k.trang_thai]++; });
+
+    const items = [
+      { label: 'Tất cả', val: allKh.length, color: '#2D3748' },
+      { label: 'Mới', val: counts['Mới'], color: '#D97706' },
+      { label: 'Đã gọi', val: counts['Đã gọi'], color: '#1E40AF' },
+      { label: 'Đàm phán', val: counts['Đang đàm phán'], color: '#9D174D' },
+      { label: 'Ký HĐ', val: counts['Ký hợp đồng'], color: '#059669' }
+    ];
+
+    document.getElementById('stats-row').innerHTML = items.map(s => `
+      <div class="bg-white rounded-2xl p-4 border border-pink-100">
+        <div class="text-3xl font-black" style="color:${s.color}">${s.val}</div>
+        <div class="text-xs font-semibold text-gray-400 mt-0.5 uppercase tracking-wide">${s.label}</div>
+      </div>
+    `).join('');
+  }
+
+  function statusCls(s) {
+    return ({
+      'Mới': 'status-Moi',
+      'Đã gọi': 'status-DaGoi',
+      'Đang đàm phán': 'status-DamPhan',
+      'Ký hợp đồng': 'status-KyHopDong',
+      'Mất': 'status-Mat'
+    })[s] || 'status-Moi';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso + (iso.endsWith('Z') ? '' : 'Z'));
+    return d.toLocaleString('vi-VN', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Ho_Chi_Minh' });
+  }
+
+  function renderList() {
+    const q = document.getElementById('filter-search').value.toLowerCase().trim();
+    const st = document.getElementById('filter-status').value;
+    let list = allKh;
+    if (q) list = list.filter(k => (k.ho_ten + ' ' + k.email + ' ' + k.dien_thoai).toLowerCase().includes(q));
+    if (st) list = list.filter(k => k.trang_thai === st);
+
+    const tbody = document.getElementById('kh-tbody');
+    const cards = document.getElementById('kh-cards');
+    const empty = document.getElementById('kh-empty');
+
+    if (list.length === 0) {
+      tbody.innerHTML = '';
+      cards.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+
+    tbody.innerHTML = list.map(k => `
+      <tr class="row-hover border-b border-pink-50">
+        <td class="px-5 py-4">
+          <div class="font-bold" style="color:#1A202C">${esc(k.ho_ten)}</div>
+          ${k.ghi_chu ? `<div class="text-xs text-gray-400 mt-0.5 truncate max-w-xs">📝 ${esc(k.ghi_chu)}</div>` : ''}
+        </td>
+        <td class="px-5 py-4">
+          <div class="text-sm text-gray-600">${esc(k.email)}</div>
+          <div class="text-sm text-gray-500 mt-0.5">${esc(k.dien_thoai)}</div>
+        </td>
+        <td class="px-5 py-4">
+          <span class="status-pill ${statusCls(k.trang_thai)}">${esc(k.trang_thai)}</span>
+        </td>
+        <td class="px-5 py-4 text-sm text-gray-500">${formatDate(k.created_at)}</td>
+        <td class="px-5 py-4 text-right">
+          <button onclick="openDetail(${k.id})" class="text-xs font-bold px-3 py-1.5 rounded-full" style="background:#F4B6C2;color:#2D3748">
+            Chi tiết →
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    cards.innerHTML = list.map(k => `
+      <div class="p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="font-bold" style="color:#1A202C">${esc(k.ho_ten)}</div>
+            <div class="text-xs text-gray-500 mt-0.5 truncate">${esc(k.email)}</div>
+            <div class="text-xs text-gray-500">${esc(k.dien_thoai)}</div>
+          </div>
+          <span class="status-pill ${statusCls(k.trang_thai)} flex-shrink-0">${esc(k.trang_thai)}</span>
+        </div>
+        <div class="mt-3 flex items-center justify-between">
+          <div class="text-xs text-gray-400">${formatDate(k.created_at)}</div>
+          <button onclick="openDetail(${k.id})" class="text-xs font-bold px-3 py-1.5 rounded-full" style="background:#F4B6C2;color:#2D3748">Chi tiết →</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('filter-search').addEventListener('input', renderList);
+  document.getElementById('filter-status').addEventListener('change', renderList);
+  document.getElementById('refresh-btn').addEventListener('click', loadList);
+
+  // ─── DETAIL MODAL ──────────────────────────────────────
+  const modal = document.getElementById('detail-modal');
+
+  window.openDetail = async function(id) {
+    currentKhId = id;
+    const kh = allKh.find(k => k.id === id);
+    if (!kh) return;
+    document.getElementById('d-name').textContent = kh.ho_ten;
+    document.getElementById('d-email').textContent = kh.email;
+    document.getElementById('d-phone').textContent = kh.dien_thoai;
+    document.getElementById('d-ghichu').value = kh.ghi_chu || '';
+
+    // Highlight current status
+    document.querySelectorAll('.status-btn').forEach(b => {
+      b.className = 'status-btn ' + (b.dataset.status === kh.trang_thai
+        ? 'status-pill ' + statusCls(kh.trang_thai) + ' ring-2 ring-pink-400 cursor-pointer'
+        : 'status-pill bg-white text-gray-500 border border-pink-100 hover:border-pink-300 cursor-pointer');
+    });
+
+    // Load activities
+    document.getElementById('timeline').innerHTML = '<div class="text-gray-400 text-sm">Đang tải...</div>';
+    modal.classList.add('open');
+
+    const res = await fetch('/api/kh-hoat-dong?id=' + id);
+    if (res.ok) {
+      const { hoat_dong } = await res.json();
+      renderTimeline(hoat_dong || []);
+    }
+  };
+
+  window.closeDetail = function() { modal.classList.remove('open'); currentKhId = null; };
+  modal.addEventListener('click', e => { if (e.target === modal) closeDetail(); });
+
+  function renderTimeline(items) {
+    const tl = document.getElementById('timeline');
+    if (items.length === 0) {
+      tl.innerHTML = '<div class="text-gray-400 italic">Chưa có hoạt động nào.</div>';
+      return;
+    }
+    tl.innerHTML = items.map(h => `
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="font-semibold text-sm" style="color:#1A202C">${esc(h.loai)}</div>
+        <div class="text-sm text-gray-600 mt-0.5">${esc(h.noi_dung)}</div>
+        <div class="text-xs text-gray-400 mt-1">${formatDate(h.created_at)}</div>
+      </div>
+    `).join('');
+  }
+
+  // Update status
+  document.querySelectorAll('.status-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!currentKhId) return;
+      const newStatus = btn.dataset.status;
+      const res = await fetch('/api/kh-update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: currentKhId, trang_thai: newStatus })
+      });
+      if (res.ok) {
+        const kh = allKh.find(k => k.id === currentKhId);
+        if (kh) kh.trang_thai = newStatus;
+        openDetail(currentKhId);
+        renderList();
+        renderStats();
+      }
+    });
+  });
+
+  // Save ghi chú
+  document.getElementById('save-ghichu-btn').addEventListener('click', async () => {
+    if (!currentKhId) return;
+    const ghichu = document.getElementById('d-ghichu').value;
+    const btn = document.getElementById('save-ghichu-btn');
+    btn.textContent = '⏳ Đang lưu...';
+    const res = await fetch('/api/kh-update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: currentKhId, ghi_chu: ghichu })
+    });
+    if (res.ok) {
+      const kh = allKh.find(k => k.id === currentKhId);
+      if (kh) kh.ghi_chu = ghichu;
+      renderList();
+      btn.textContent = '✓ Đã lưu';
+      setTimeout(() => { btn.textContent = '💾 Lưu ghi chú'; }, 1500);
+    }
+  });
+
+  // Add activity
+  document.getElementById('add-act-btn').addEventListener('click', async () => {
+    if (!currentKhId) return;
+    const loai = document.getElementById('act-loai').value;
+    const noi_dung = document.getElementById('act-noidung').value.trim();
+    if (!noi_dung) { alert('Vui lòng nhập nội dung'); return; }
+    const res = await fetch('/api/kh-hoat-dong', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ khach_hang_id: currentKhId, loai, noi_dung })
+    });
+    if (res.ok) {
+      document.getElementById('act-noidung').value = '';
+      openDetail(currentKhId);
+    }
+  });
+
+  // Export CSV
+  document.getElementById('export-btn').addEventListener('click', () => {
+    window.location.href = '/api/kh-export';
+  });
+</script>
+</body>
+</html>

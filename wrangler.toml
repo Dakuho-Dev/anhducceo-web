@@ -1,0 +1,28 @@
+name = "anhducceo"
+compatibility_date = "2025-04-01"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "abs_booking"
+database_name = "abs-booking"
+database_id = "9183ad29-316e-4c29-a121-ef6b57c0eb07"
+
+# Bài 13 — Sổ khách hàng OEM
+[[d1_databases]]
+binding = "KH_DB"
+database_name = "abs-crm"
+database_id = "a2ef2384-95f3-45af-91db-f5877af2cc57"
+
+# Bài 14 — Bot duyệt chi
+[[d1_databases]]
+binding = "DC_DB"
+database_name = "abs-duyet-chi"
+database_id = "15974725-cde2-48e5-9441-02814326cc65"
+
+[vars]
+NGUONG_TIEN = "5000000"
+EMAIL_KT = "kcvn.anhduc@gmail.com"
+CEO_CHAT_ID = "1492755938"
+KT_CHAT_ID = "900993529"
+CEO_NAME = "Nguyễn Anh Đức"
+CONG_TY = "DAKUHO"
