@@ -5,11 +5,39 @@
 // CEO_CHAT_ID lấy từ [vars] trong wrangler.toml.
 const FROM_EMAIL = 'lich@anhducceo.com';
 const CEO_NAME = 'Nguyễn Anh Đức';
+// Chỉ cho phép chính trang anhducceo.com gọi (không cho website lạ).
+const ALLOWED_ORIGIN = 'https://anhducceo.com';
+
+// Lấy IP người gọi
+function getIp(request) {
+  return request.headers.get('CF-Connecting-IP') ||
+         request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+         'unknown';
+}
+
+// Chốt giới hạn lượt (D1-backed): trả true nếu CÒN trong giới hạn.
+async function rateLimit(env, ip, action, max, windowSeconds) {
+  if (!ip) ip = 'unknown';
+  const row = await env.abs_booking.prepare(
+    `SELECT COUNT(*) AS c FROM rate_limit WHERE ip = ? AND action = ? AND created_at > datetime('now', '-${windowSeconds} seconds')`
+  ).bind(ip, action).first();
+  if (row && row.c >= max) return false;
+  await env.abs_booking.prepare(`INSERT INTO rate_limit (ip, action) VALUES (?, ?)`).bind(ip, action).run();
+  await env.abs_booking.prepare(`DELETE FROM rate_limit WHERE created_at < datetime('now', '-1 day')`).run();
+  return true;
+}
 
 export async function onRequestPost({ request, env }) {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
     return corsResponse();
+  }
+
+  // Chốt chống spam: mỗi IP tối đa 5 phiếu / giờ
+  const ip = getIp(request);
+  const okRate = await rateLimit(env, ip, 'dat-lich', 5, 3600);
+  if (!okRate) {
+    return json({ success: false, error: 'Bạn đã đặt quá nhiều lần. Vui lòng thử lại sau 1 giờ.' }, 429);
   }
 
   let body;
@@ -24,6 +52,20 @@ export async function onRequestPost({ request, env }) {
   // Validate required fields
   if (!name || !email || !topic || !date || !time_start || !time_end) {
     return json({ success: false, error: 'Thiếu thông tin bắt buộc' }, 400);
+  }
+
+  // Kiểm tra định dạng ngày (YYYY-MM-DD) + giờ (HH:MM) — chống dữ liệu rác
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(time_start) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(time_end)) {
+    return json({ success: false, error: 'Ngày hoặc giờ không hợp lệ' }, 400);
+  }
+
+  // Giới hạn độ dài các trường chữ (chống nhồi dữ liệu khổng lồ)
+  if (String(name).length > 100 || String(email).length > 100 ||
+      String(topic).length > 200 || String(phone || '').length > 30 ||
+      String(note || '').length > 1000) {
+    return json({ success: false, error: 'Dữ liệu quá dài' }, 400);
   }
 
   // Email format check
@@ -229,7 +271,7 @@ function json(data, status = 200) {
     status,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type'
     }
@@ -239,7 +281,7 @@ function json(data, status = 200) {
 function corsResponse() {
   return new Response(null, {
     headers: {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type'
     }
