@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <style>
     body { font-family: 'Inter', sans-serif; }
     .slot-btn.available:hover { background: #F1641E; color: white; border-color: #F1641E; }
@@ -148,6 +149,9 @@
             class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm transition resize-none"></textarea>
         </div>
       </div>
+
+      <!-- Người gác Turnstile: hỏi người hay máy trước khi gửi -->
+      <div class="cf-turnstile mt-5" data-sitekey="0x4AAAAAADUpCPYk_HidroLn"></div>
 
       <div class="flex gap-3 mt-6">
         <button onclick="goStep(1)" class="flex-1 py-3 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
@@ -323,6 +327,9 @@
     if (!email || !email.includes('@')) { alert('Vui lòng nhập email hợp lệ!'); return; }
     if (!topic) { alert('Vui lòng chọn chủ đề tư vấn!'); return; }
 
+    const tsToken = (window.turnstile && turnstile.getResponse()) || '';
+    if (!tsToken) { alert('Vui lòng xác nhận "Tôi không phải robot" trước khi gửi!'); return; }
+
     const btn = document.getElementById('btnSubmit');
     btn.disabled = true;
     btn.innerHTML = '<div class="spinner inline-block mr-2"></div>Đang xử lý...';
@@ -335,7 +342,8 @@
           name, email, phone, topic, note,
           date: selectedDate,
           time_start: selectedSlot.time_start,
-          time_end: selectedSlot.time_end
+          time_end: selectedSlot.time_end,
+          turnstileToken: tsToken
         })
       });
       const data = await res.json();
@@ -351,11 +359,13 @@
         goStep(3);
       } else {
         alert(data.error || 'Đặt lịch thất bại, vui lòng thử lại!');
+        if (window.turnstile) turnstile.reset();
         btn.disabled = false;
         btn.innerHTML = 'Xác nhận đặt lịch →';
       }
     } catch (e) {
       alert('Lỗi kết nối, vui lòng thử lại!');
+      if (window.turnstile) turnstile.reset();
       btn.disabled = false;
       btn.innerHTML = 'Xác nhận đặt lịch →';
     }

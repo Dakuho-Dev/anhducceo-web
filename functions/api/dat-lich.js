@@ -43,6 +43,22 @@ function icsEscape(s) {
     .replace(/,/g, '\\,');
 }
 
+// Người gác Turnstile: xác minh "vé qua cửa" với Cloudflare.
+// Nếu chưa cấu hình secret thì bỏ qua (không khóa cứng hệ thống).
+async function verifyTurnstile(token, ip, secret) {
+  if (!secret) return true;
+  if (!token) return false;
+  const form = new URLSearchParams();
+  form.append('secret', secret);
+  form.append('response', token);
+  if (ip && ip !== 'unknown') form.append('remoteip', ip);
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    const d = await r.json();
+    return !!d.success;
+  } catch { return false; }
+}
+
 export async function onRequestPost({ request, env }) {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
@@ -68,6 +84,12 @@ export async function onRequestPost({ request, env }) {
   // Validate required fields
   if (!name || !email || !topic || !date || !time_start || !time_end) {
     return json({ success: false, error: 'Thiếu thông tin bắt buộc' }, 400);
+  }
+
+  // Người gác Turnstile: xác minh không phải bot
+  const okHuman = await verifyTurnstile(body.turnstileToken, ip, env.TURNSTILE_SECRET);
+  if (!okHuman) {
+    return json({ success: false, error: 'Xác minh chống bot thất bại, vui lòng tải lại trang và thử lại.' }, 403);
   }
 
   // Kiểm tra định dạng ngày (YYYY-MM-DD) + giờ (HH:MM) — chống dữ liệu rác

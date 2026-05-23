@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://challenges.cloudflare.com;">
   <title>OEM Baby Sweater — Xưởng chuẩn xuất Etsy 20 tỷ | DAKUHO</title>
   <meta name="description" content="Xưởng OEM Baby Sweater chuẩn xuất khẩu — đã xuất 20 tỷ qua Etsy. Đăng ký tư vấn 15 phút miễn phí với CEO DAKUHO.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <style>
     * { font-family: 'Inter', sans-serif; }
     body { background: #FFF9F8; }
@@ -317,6 +318,9 @@
 
           </div>
 
+          <!-- Người gác Turnstile: hỏi người hay máy -->
+          <div class="cf-turnstile mt-6" data-sitekey="0x4AAAAAADUpCPYk_HidroLn"></div>
+
           <div class="mt-8 flex flex-col sm:flex-row items-center gap-4">
             <button id="submit-btn" type="submit" class="btn-primary w-full sm:w-auto justify-center">
               Đăng ký tư vấn OEM miễn phí
@@ -398,16 +402,19 @@
       e.preventDefault();
       clearError();
 
+      const tsToken = (window.turnstile && turnstile.getResponse()) || '';
       const data = {
         ho_ten: form.ho_ten.value.trim(),
         email: form.email.value.trim(),
-        dien_thoai: form.dien_thoai.value.trim()
+        dien_thoai: form.dien_thoai.value.trim(),
+        turnstileToken: tsToken
       };
 
       // Validate client-side
       if (data.ho_ten.length < 2) return showError('Vui lòng nhập họ tên đầy đủ.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return showError('Email không hợp lệ.');
       if (!/^[0-9 +().-]{8,20}$/.test(data.dien_thoai)) return showError('Số điện thoại không hợp lệ.');
+      if (!tsToken) return showError('Vui lòng xác nhận "Tôi không phải robot" trước khi gửi.');
 
       submitBtn.disabled = true;
       submitBtn.innerHTML = 'Đang gửi... <span class="ml-1 inline-block animate-spin">⏳</span>';
@@ -434,6 +441,7 @@
 
       } catch (err) {
         showError(err.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
+        if (window.turnstile) turnstile.reset();
         submitBtn.disabled = false;
         submitBtn.innerHTML = 'Đăng ký tư vấn OEM miễn phí <span>→</span>';
       }

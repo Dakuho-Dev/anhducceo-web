@@ -23,6 +23,22 @@ const CORS_HEADERS = {
   'Access-Control-Max-Age': '86400'
 };
 
+// Người gác Turnstile: xác minh "vé qua cửa" với Cloudflare.
+// Chưa cấu hình secret → bỏ qua (không khóa cứng).
+async function verifyTurnstile(token, ip, secret) {
+  if (!secret) return true;
+  if (!token) return false;
+  const form = new URLSearchParams();
+  form.append('secret', secret);
+  form.append('response', token);
+  if (ip && ip !== 'unknown') form.append('remoteip', ip);
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    const d = await r.json();
+    return !!d.success;
+  } catch { return false; }
+}
+
 // ─── Entry points ────────────────────────────────────────────────────────────
 export async function onRequestPost(ctx) {
   return processOemSubmit(ctx);
@@ -52,6 +68,12 @@ async function processOemSubmit({ request, env }) {
   const body = await parseBody(request);
   if (!body) {
     return respond(request, { success: false, error: 'Dữ liệu không hợp lệ' }, 400);
+  }
+
+  // Người gác Turnstile (token tên 'turnstileToken' khi gửi qua JS, 'cf-turnstile-response' khi form thuần)
+  const okHuman = await verifyTurnstile(body.turnstileToken || body['cf-turnstile-response'], ip, env.TURNSTILE_SECRET);
+  if (!okHuman) {
+    return respond(request, { success: false, error: 'Xác minh chống bot thất bại, vui lòng tải lại trang và thử lại.' }, 403);
   }
 
   const ho_ten = cleanText(body.ho_ten, 100);
