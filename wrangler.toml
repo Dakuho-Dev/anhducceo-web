@@ -26,3 +26,5 @@ CEO_CHAT_ID = "1492755938"
 KT_CHAT_ID = "900993529"
 CEO_NAME = "Nguyễn Anh Đức"
 CONG_TY = "DAKUHO"
+# Telegram ID nhan vien duoc phep gui /chi qua bot (cach nhau dau phay). De trong = chi CEO + KT.
+NV_CHAT_IDS = ""

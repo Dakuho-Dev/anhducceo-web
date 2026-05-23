@@ -152,6 +152,21 @@ function guessNhom(moTa) {
 }
 
 async function handleChiCommand(env, fromId, fromName, text) {
+  // Chỉ người được cấp quyền mới gửi đơn qua /chi (CEO, KT, hoặc whitelist NV_CHAT_IDS).
+  // Người lạ → từ chối lịch sự, chỉ sang form web public.
+  const allowed = new Set([
+    String(env.CEO_CHAT_ID || ''),
+    String(env.KT_CHAT_ID || ''),
+    ...String(env.NV_CHAT_IDS || '').split(',').map(s => s.trim()).filter(Boolean)
+  ]);
+  if (!allowed.has(String(fromId))) {
+    await tgSendMessage(env.TELEGRAM_TOKEN, fromId,
+      `🔒 <b>Bạn chưa được cấp quyền gửi đơn xin chi qua bot.</b>\n\n` +
+      `Vui lòng dùng form: <code>anhducceo.com/duyet-chi/</code>\n\n` +
+      `Hoặc gửi Sếp Telegram ID của bạn (<code>${fromId}</code>) để được cấp quyền.`);
+    return;
+  }
+
   // Parse: token cuối cùng là số tiền, còn lại là mô tả
   const parts = text.slice(5).trim().split(/\s+/);  // sau "/chi "
   if (parts.length < 2) {
