@@ -27,6 +27,22 @@ async function rateLimit(env, ip, action, max, windowSeconds) {
   return true;
 }
 
+// Khử độc cho HTML (email) + Telegram (parse_mode HTML)
+function htmlEscape(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// Khử độc cho file lịch .ics (chuẩn iCalendar): chặn chèn dòng/thuộc tính lạ
+function icsEscape(s) {
+  return String(s == null ? '' : s)
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
 export async function onRequestPost({ request, env }) {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
@@ -138,10 +154,10 @@ function generateICS({ name, email, date, time_start, time_end, topic, note }) {
     `DTSTAMP:${now}`,
     `DTSTART;TZID=Asia/Ho_Chi_Minh:${dtStart}`,
     `DTEND;TZID=Asia/Ho_Chi_Minh:${dtEnd}`,
-    `SUMMARY:Tư vấn 1:1 với ${CEO_NAME} — ${topic}`,
-    `DESCRIPTION:Chủ đề: ${topic}\\n${note ? 'Ghi chú: ' + note + '\\n' : ''}\\nCảm ơn bạn đã đặt lịch!`,
-    `ORGANIZER;CN=${CEO_NAME}:mailto:${FROM_EMAIL}`,
-    `ATTENDEE;CN=${name};RSVP=TRUE:mailto:${email}`,
+    `SUMMARY:Tư vấn 1:1 với ${icsEscape(CEO_NAME)} — ${icsEscape(topic)}`,
+    `DESCRIPTION:Chủ đề: ${icsEscape(topic)}\\n${note ? 'Ghi chú: ' + icsEscape(note) + '\\n' : ''}\\nCảm ơn bạn đã đặt lịch!`,
+    `ORGANIZER;CN=${icsEscape(CEO_NAME)}:mailto:${FROM_EMAIL}`,
+    `ATTENDEE;CN=${icsEscape(name)};RSVP=TRUE:mailto:${icsEscape(email)}`,
     'STATUS:CONFIRMED',
     'SEQUENCE:0',
     'BEGIN:VALARM',
@@ -187,7 +203,7 @@ async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end
     <p>Xác nhận tư vấn 1:1 với ${CEO_NAME}</p>
   </div>
   <div class="body">
-    <p style="font-size:15px;color:#374151">Xin chào <strong>${name}</strong>,</p>
+    <p style="font-size:15px;color:#374151">Xin chào <strong>${htmlEscape(name)}</strong>,</p>
     <p style="font-size:14px;color:#6b7280">Lịch tư vấn của bạn đã được xác nhận. File <strong>.ics</strong> đính kèm — bạn có thể thêm vào Google Calendar / Outlook.</p>
 
     <div class="info-box">
@@ -201,7 +217,7 @@ async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end
       </div>
       <div class="info-row">
         <span class="label">💬 Chủ đề</span>
-        <span class="value">${topic}</span>
+        <span class="value">${htmlEscape(topic)}</span>
       </div>
       <div class="info-row">
         <span class="label">👤 Tư vấn bởi</span>
@@ -244,15 +260,15 @@ async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end
 
 // ─── Telegram Notification ────────────────────────────────────────────────────
 async function sendTelegramNotification({ name, email, phone, dateVi, time_start, time_end, topic, note, bookingId, telegramToken, chatId }) {
-  const msg = `📅 *ĐẶT LỊCH MỚI #${bookingId}*\n\n` +
-    `👤 *${name}*\n` +
-    `📧 ${email}\n` +
-    `📱 ${phone || 'Không có'}\n\n` +
-    `📆 ${dateVi}\n` +
-    `⏰ ${time_start} – ${time_end}\n` +
-    `💬 ${topic}\n` +
-    (note ? `📝 ${note}\n` : '') +
-    `\n_Kiểm tra tại anhducceo.com/dat-lich_`;
+  const msg = `📅 <b>ĐẶT LỊCH MỚI #${bookingId}</b>\n\n` +
+    `👤 <b>${htmlEscape(name)}</b>\n` +
+    `📧 ${htmlEscape(email)}\n` +
+    `📱 ${htmlEscape(phone || 'Không có')}\n\n` +
+    `📆 ${htmlEscape(dateVi)}\n` +
+    `⏰ ${htmlEscape(time_start)} – ${htmlEscape(time_end)}\n` +
+    `💬 ${htmlEscape(topic)}\n` +
+    (note ? `📝 ${htmlEscape(note)}\n` : '') +
+    `\n<i>Kiểm tra tại anhducceo.com/dat-lich</i>`;
 
   await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
     method: 'POST',
@@ -260,7 +276,7 @@ async function sendTelegramNotification({ name, email, phone, dateVi, time_start
     body: JSON.stringify({
       chat_id: chatId,
       text: msg,
-      parse_mode: 'Markdown'
+      parse_mode: 'HTML'
     })
   });
 }
