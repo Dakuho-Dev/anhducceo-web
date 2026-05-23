@@ -1,9 +1,8 @@
 // POST /api/dat-lich
 // Creates a booking, sends confirmation email + Telegram notification
 
-const RESEND_API_KEY = 're_BAKQSFHR_QJcQBBbju2UoPSz5Z1iuLib4';
-const TELEGRAM_TOKEN = '8635731198:AAGcPd6jYkHdhK5yizrFpOUh7JN8m5TEakU';
-const TELEGRAM_CHAT_ID = '1492755938';
+// Secrets (RESEND_API_KEY, TELEGRAM_TOKEN) đọc từ két sắt Cloudflare qua env — KHÔNG hardcode.
+// CEO_CHAT_ID lấy từ [vars] trong wrangler.toml.
 const FROM_EMAIL = 'lich@anhducceo.com';
 const CEO_NAME = 'Nguyễn Anh Đức';
 
@@ -68,10 +67,10 @@ export async function onRequestPost({ request, env }) {
   const icsContent = generateICS({ name, email, date, time_start, time_end, topic, note });
 
   // Send confirmation email via Resend
-  await sendConfirmationEmail({ name, email, dateVi, time_start, time_end, topic, icsContent });
+  await sendConfirmationEmail({ name, email, dateVi, time_start, time_end, topic, icsContent, resendKey: env.RESEND_API_KEY });
 
   // Send Telegram notification to CEO
-  await sendTelegramNotification({ name, email, phone, dateVi, time_start, time_end, topic, note, bookingId });
+  await sendTelegramNotification({ name, email, phone, dateVi, time_start, time_end, topic, note, bookingId, telegramToken: env.TELEGRAM_TOKEN, chatId: env.CEO_CHAT_ID });
 
   return json({ success: true, bookingId });
 }
@@ -118,7 +117,7 @@ function formatICSDate(date, time) {
 }
 
 // ─── Send Email via Resend ────────────────────────────────────────────────────
-async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end, topic, icsContent }) {
+async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end, topic, icsContent, resendKey }) {
   const icsBase64 = btoa(unescape(encodeURIComponent(icsContent)));
 
   const html = `
@@ -185,7 +184,7 @@ async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end
   await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${RESEND_API_KEY}`,
+      'Authorization': `Bearer ${resendKey}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
@@ -202,7 +201,7 @@ async function sendConfirmationEmail({ name, email, dateVi, time_start, time_end
 }
 
 // ─── Telegram Notification ────────────────────────────────────────────────────
-async function sendTelegramNotification({ name, email, phone, dateVi, time_start, time_end, topic, note, bookingId }) {
+async function sendTelegramNotification({ name, email, phone, dateVi, time_start, time_end, topic, note, bookingId, telegramToken, chatId }) {
   const msg = `📅 *ĐẶT LỊCH MỚI #${bookingId}*\n\n` +
     `👤 *${name}*\n` +
     `📧 ${email}\n` +
@@ -213,11 +212,11 @@ async function sendTelegramNotification({ name, email, phone, dateVi, time_start
     (note ? `📝 ${note}\n` : '') +
     `\n_Kiểm tra tại anhducceo.com/dat-lich_`;
 
-  await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+  await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      chat_id: TELEGRAM_CHAT_ID,
+      chat_id: chatId,
       text: msg,
       parse_mode: 'Markdown'
     })

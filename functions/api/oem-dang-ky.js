@@ -10,11 +10,10 @@ import {
 } from '../_lib.js';
 
 // Reuse Resend + Telegram đã setup ở Bài 5 + Bài 12
-const RESEND_API_KEY = 're_BAKQSFHR_QJcQBBbju2UoPSz5Z1iuLib4';
+// Secrets (RESEND_API_KEY, TELEGRAM_TOKEN) đọc từ két sắt Cloudflare qua env — KHÔNG hardcode.
+// CEO_CHAT_ID lấy từ [vars] trong wrangler.toml.
 const FROM_EMAIL = 'oem@anhducceo.com';
 const FROM_NAME = 'DAKUHO OEM';
-const TELEGRAM_TOKEN = '8635731198:AAGcPd6jYkHdhK5yizrFpOUh7JN8m5TEakU';
-const TELEGRAM_CHAT_ID = '1492755938';
 const CEO_NAME = 'Nguyễn Anh Đức';
 
 const CORS_HEADERS = {
@@ -94,8 +93,8 @@ async function processOemSubmit({ request, env }) {
 
   // Gửi song song email + Telegram (best-effort)
   await Promise.allSettled([
-    sendConfirmationEmail({ ho_ten, email, dien_thoai }),
-    sendTelegramNotification({ ho_ten, email, dien_thoai, leadId, ip })
+    sendConfirmationEmail({ ho_ten, email, dien_thoai, resendKey: env.RESEND_API_KEY }),
+    sendTelegramNotification({ ho_ten, email, dien_thoai, leadId, ip, telegramToken: env.TELEGRAM_TOKEN, chatId: env.CEO_CHAT_ID })
   ]);
 
   return respond(request, { success: true, leadId }, 200);
@@ -185,7 +184,7 @@ function buildHtmlResponse(data, status) {
 }
 
 // ─── Email xác nhận đơn đăng ký gửi cho khách ───────────────────────────────
-async function sendConfirmationEmail({ ho_ten, email, dien_thoai }) {
+async function sendConfirmationEmail({ ho_ten, email, dien_thoai, resendKey }) {
   const safeName = htmlEscape(ho_ten);
   const safePhone = htmlEscape(dien_thoai);
 
@@ -251,7 +250,7 @@ async function sendConfirmationEmail({ ho_ten, email, dien_thoai }) {
   return fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${RESEND_API_KEY}`,
+      'Authorization': `Bearer ${resendKey}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
@@ -264,7 +263,7 @@ async function sendConfirmationEmail({ ho_ten, email, dien_thoai }) {
 }
 
 // ─── Telegram báo CEO ─────────────────────────────────────────────────────────
-async function sendTelegramNotification({ ho_ten, email, dien_thoai, leadId, ip }) {
+async function sendTelegramNotification({ ho_ten, email, dien_thoai, leadId, ip, telegramToken, chatId }) {
   const md = (s) => String(s).replace(/([_*`\[])/g, '\\$1');
 
   const msg =
@@ -277,11 +276,11 @@ async function sendTelegramNotification({ ho_ten, email, dien_thoai, leadId, ip 
     `⏰ Gọi lại trong 24h\n\n` +
     `_Mở sổ khách hàng: anhducceo.com/khach-hang_`;
 
-  return fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+  return fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      chat_id: TELEGRAM_CHAT_ID,
+      chat_id: chatId,
       text: msg,
       parse_mode: 'Markdown',
       disable_web_page_preview: true
