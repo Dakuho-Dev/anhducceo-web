@@ -13,8 +13,16 @@ const CORS_HEADERS = {
 
 const OEM_PATH_RE = /^\/oem\/?$/;
 
+// Chặn lộ file hậu trường (config, schema DB, backup, thư mục ẩn) — trả 404.
+const BLOCK_RE = /\.(sql|toml|bak|bak-audit)$|(^|\/)\.(git|wrangler|assetsignore|gitignore)(\/|$)/i;
+
 export async function onRequest(ctx) {
   const url = new URL(ctx.request.url);
+
+  // Người gác cửa: ai hỏi file hậu trường → "không có" (404)
+  if (BLOCK_RE.test(url.pathname)) {
+    return new Response('Not Found', { status: 404 });
+  }
 
   // Hot path: không phải /oem* thì bỏ qua middleware ngay
   if (!OEM_PATH_RE.test(url.pathname)) {

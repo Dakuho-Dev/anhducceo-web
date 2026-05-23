@@ -1,0 +1,11 @@
+# Cac file hau truong — KHONG duoc xuat ban ra internet (chi de o may local)
+wrangler.toml
+*.sql
+.wrangler
+.git
+.gitignore
+.assetsignore
+*.bak
+*.bak-audit
+*.md
+README*
