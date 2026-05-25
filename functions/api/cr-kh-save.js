@@ -1,6 +1,6 @@
 // POST /api/cr-kh-save — tạo mới hoặc sửa 1 khách/đơn
 import { json, cleanText, isValidEmail, isValidPhone } from '../_lib.js';
-import { requireUser, isValidNhom, isValidStage, STAGE_LIST } from '../_lib-cr.js';
+import { requireUser, isValidNhom, isValidStage, STAGE_LIST, applyRules } from '../_lib-cr.js';
 
 export async function onRequestPost({ request, env }) {
   const { error } = await requireUser(request, env);
@@ -50,11 +50,18 @@ export async function onRequestPost({ request, env }) {
     return json({ success: true, id });
   }
 
+  // Tạo mới: nếu chưa gán nhóm/người → chạy luật chia đơn tự động
+  let finalNhom = nhomPt, finalNguoi = nguoiPtId;
+  if (!finalNhom && !finalNguoi) {
+    const kq = await applyRules(env, { shop, quoc_gia: quocGia, can_custom: canCustom, gia_tri: giaTri, nguon });
+    finalNhom = kq.nhom || ''; finalNguoi = kq.nguoi_id || null;
+  }
+
   const res = await env.KH_DB.prepare(
     `INSERT INTO khach_hang (ho_ten, email, dien_thoai, gia_tri, trang_thai, nhom_phu_trach,
             nguoi_phu_trach_id, shop, can_custom, ma_don, quoc_gia, ghi_chu, nguon, last_activity_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-  ).bind(hoTen, email, dienThoai, giaTri, trangThai, nhomPt, nguoiPtId, shop, canCustom, maDon, quocGia, ghiChu, nguon).run();
+  ).bind(hoTen, email, dienThoai, giaTri, trangThai, finalNhom, finalNguoi, shop, canCustom, maDon, quocGia, ghiChu, nguon).run();
   const newId = res.meta?.last_row_id;
 
   await env.KH_DB.prepare(

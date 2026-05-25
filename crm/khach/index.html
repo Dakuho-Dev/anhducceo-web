@@ -23,6 +23,7 @@ body{font-family:'Inter',sans-serif}
     </div>
     <div class="flex items-center gap-3 text-sm">
       <a href="/crm/" class="text-white/90 hover:text-white">← Trang chính</a>
+      <a id="ruleLink" href="/crm/luat-chia/" class="hidden text-white/90 hover:text-white">Luật chia</a>
       <a id="adminLink" href="/crm/nhan-vien/" class="hidden text-white/90 hover:text-white">Tài khoản</a>
       <button id="logout" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">Đăng xuất</button>
     </div>
@@ -33,6 +34,7 @@ body{font-family:'Inter',sans-serif}
   <!-- Thanh công cụ -->
   <div class="flex flex-wrap items-center gap-3 mb-4">
     <button id="addBtn" class="bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold px-4 py-2 rounded-lg text-sm">+ Thêm đơn</button>
+    <button id="importBtn" class="bg-white border border-[#F1641E] text-[#F1641E] hover:bg-orange-50 font-semibold px-4 py-2 rounded-lg text-sm">Nạp từ Excel</button>
     <div class="flex items-center gap-2">
       <label class="text-sm text-zinc-500">Xem:</label>
       <select id="filterNhom" class="px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:ring-2 focus:ring-[#F1641E] outline-none"></select>
@@ -104,6 +106,33 @@ body{font-family:'Inter',sans-serif}
   </div>
 </div>
 
+<!-- Modal nhập Excel/CSV -->
+<div id="importModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50 overflow-y-auto">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl my-8">
+    <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+      <h2 class="font-bold text-lg">Nạp đơn từ Excel / CSV Etsy</h2>
+      <button id="closeImport" class="text-zinc-400 hover:text-zinc-600 text-xl">&times;</button>
+    </div>
+    <div class="px-6 py-5 space-y-4">
+      <div id="step1">
+        <p class="text-sm text-zinc-500 mb-2">Mở file đơn Etsy (Excel/Google Sheet), bôi đen cả bảng <b>kèm dòng tiêu đề</b>, copy rồi dán vào ô dưới đây:</p>
+        <textarea id="pasteBox" rows="8" placeholder="Dán bảng vào đây (gồm dòng tiêu đề ở trên cùng)..." class="w-full px-3 py-2 rounded-lg border border-zinc-300 font-mono text-xs focus:ring-2 focus:ring-[#F1641E] outline-none"></textarea>
+        <button id="parseBtn" class="mt-3 bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold px-4 py-2 rounded-lg text-sm">Phân tích</button>
+      </div>
+      <div id="step2" class="hidden">
+        <p class="text-sm text-zinc-500 mb-2">Ghép cột: chọn mỗi cột trong file tương ứng với trường nào. Hệ thống đã đoán sẵn — Sếp chỉnh nếu sai.</p>
+        <div id="mapWrap" class="grid sm:grid-cols-2 gap-2 mb-3"></div>
+        <div class="text-sm text-zinc-600 bg-zinc-50 rounded-lg px-3 py-2"><span id="rowCount">0</span> dòng dữ liệu sẽ được nhập (tự lọc trùng theo email/SĐT/mã đơn).</div>
+        <div id="importErr" class="hidden text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2 mt-2"></div>
+        <div class="flex gap-2 mt-3">
+          <button id="doImportBtn" class="bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold px-4 py-2 rounded-lg text-sm">Nhập vào CRM</button>
+          <button id="backBtn" class="text-zinc-500 hover:underline text-sm px-2">← Dán lại</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg z-50"></div>
 
 <script>
@@ -119,7 +148,7 @@ async function init(){
   try { const r=await fetch('/api/cr-me'); if(r.status===401){location.href='/crm/login/';return;} me=(await r.json()).user; }
   catch { location.href='/crm/login/'; return; }
   ME=me;
-  if (me.vai_tro==='admin') $('adminLink').classList.remove('hidden');
+  if (me.vai_tro==='admin'){ $('adminLink').classList.remove('hidden'); $('ruleLink').classList.remove('hidden'); }
 
   const opt = await (await fetch('/api/cr-nv-options')).json();
   NHOM_LIST=opt.nhom_list; STAGE_LIST=opt.stage_list; NV=opt.nhan_vien||[];
@@ -255,6 +284,75 @@ $('khForm').addEventListener('submit', async e=>{
   } catch { $('modalErr').textContent='Lỗi kết nối'; $('modalErr').classList.remove('hidden'); }
   $('saveBtn').disabled=false; $('saveBtn').textContent='Lưu';
 });
+
+// ─── Nhập từ Excel/CSV ───
+const TARGETS=[['','— Bỏ qua —'],['ho_ten','Tên khách'],['email','Email'],['dien_thoai','SĐT'],['gia_tri','Giá trị đơn'],['shop','Shop'],['ma_don','Mã đơn'],['quoc_gia','Quốc gia'],['can_custom','Cần custom'],['ghi_chu','Ghi chú']];
+const DETECT={
+  ho_ten:['họ tên','ho ten','ship name','full name','buyer','khách','khach','name','tên','ten'],
+  email:['email','e-mail','mail'],
+  dien_thoai:['điện thoại','dien thoai','phone','mobile','sđt','sdt','tel'],
+  gia_tri:['order total','tổng','total','amount','giá trị','gia tri','giá','value'],
+  ma_don:['order id','receipt','mã đơn','ma don','order'],
+  shop:['shop','store','cửa hàng'],
+  quoc_gia:['ship country','country','quốc gia','quoc gia'],
+  can_custom:['personalization','personaliz','custom','cá nhân'],
+  ghi_chu:['variations','message','note','ghi chú','ghi chu','remark']
+};
+let IMP_HEADERS=[], IMP_ROWS=[];
+function detectField(h){ const s=h.toLowerCase().trim(); for(const f of ['ho_ten','email','dien_thoai','gia_tri','ma_don','shop','quoc_gia','can_custom','ghi_chu']){ if(DETECT[f].some(k=>s.includes(k))) return f; } return ''; }
+function parsePaste(text){
+  const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');
+  if(lines.length<2) return null;
+  const delim = lines[0].includes('\t') ? '\t' : ',';
+  const split=l=>l.split(delim).map(c=>c.trim());
+  IMP_HEADERS=split(lines[0]);
+  IMP_ROWS=lines.slice(1).map(split);
+  return true;
+}
+function openImport(){ $('importModal').classList.remove('hidden'); $('step1').classList.remove('hidden'); $('step2').classList.add('hidden'); $('pasteBox').value=''; $('importErr').classList.add('hidden'); }
+function closeImport(){ $('importModal').classList.add('hidden'); }
+$('importBtn').onclick=openImport;
+$('closeImport').onclick=closeImport;
+$('importModal').addEventListener('click',e=>{ if(e.target===$('importModal')) closeImport(); });
+$('backBtn').onclick=()=>{ $('step2').classList.add('hidden'); $('step1').classList.remove('hidden'); };
+$('parseBtn').onclick=()=>{
+  if(!parsePaste($('pasteBox').value)){ toast('Cần ít nhất 1 dòng tiêu đề + 1 dòng dữ liệu'); return; }
+  $('mapWrap').innerHTML=IMP_HEADERS.map((h,i)=>{
+    const det=detectField(h);
+    return `<div class="flex items-center gap-2 text-sm">
+      <span class="flex-1 truncate text-zinc-600" title="${esc(h)}">${esc(h)||'(cột '+(i+1)+')'}</span>
+      <span class="text-zinc-300">→</span>
+      <select data-col="${i}" class="map-sel px-2 py-1.5 rounded border border-zinc-300 text-sm outline-none">
+        ${TARGETS.map(t=>`<option value="${t[0]}" ${t[0]===det?'selected':''}>${t[1]}</option>`).join('')}
+      </select></div>`;
+  }).join('');
+  $('rowCount').textContent=IMP_ROWS.length;
+  $('step1').classList.add('hidden'); $('step2').classList.remove('hidden');
+};
+function parseMoney(s){ const digits=String(s||'').replace(/[^\d]/g,''); return digits?parseInt(digits,10):0; }
+function parseBool(s){ const t=String(s||'').toLowerCase().trim(); return (t&&!['0','no','false','khong','không','n'].includes(t))?1:0; }
+$('doImportBtn').onclick=async()=>{
+  const map={}; document.querySelectorAll('.map-sel').forEach(sel=>{ if(sel.value) map[sel.value]=parseInt(sel.dataset.col,10); });
+  if(map.ho_ten==null){ $('importErr').textContent='Phải ghép ít nhất cột "Tên khách".'; $('importErr').classList.remove('hidden'); return; }
+  const rows=IMP_ROWS.map(cells=>{
+    const o={};
+    for(const [field,col] of Object.entries(map)){
+      const v=cells[col]!=null?cells[col]:'';
+      if(field==='gia_tri') o.gia_tri=parseMoney(v);
+      else if(field==='can_custom') o.can_custom=parseBool(v);
+      else o[field]=v;
+    }
+    return o;
+  });
+  $('doImportBtn').disabled=true; $('doImportBtn').textContent='Đang nhập...';
+  try{
+    const r=await fetch('/api/cr-kh-import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows})});
+    const data=await r.json();
+    if(data.success){ closeImport(); toast(`Đã nhập ${data.added} đơn · bỏ ${data.dup} trùng · ${data.skip} dòng lỗi`); load(); }
+    else{ $('importErr').textContent=data.error||'Có lỗi'; $('importErr').classList.remove('hidden'); }
+  }catch{ $('importErr').textContent='Lỗi kết nối'; $('importErr').classList.remove('hidden'); }
+  $('doImportBtn').disabled=false; $('doImportBtn').textContent='Nhập vào CRM';
+};
 
 $('logout').onclick=async()=>{ await fetch('/api/cr-logout',{method:'POST'}); location.href='/crm/login/'; };
 window.openEdit=openEdit;

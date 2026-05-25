@@ -25,6 +25,36 @@ export function isValidStage(s) {
   return STAGE_LIST.includes(s);
 }
 
+// ─── Bộ máy luật chia đơn tự động ─────────────────────────────────────────────
+// Trường xét được + toán tử cho phép (dùng để validate ở API + hiển thị ở UI)
+export const RULE_FIELDS = ['shop', 'quoc_gia', 'can_custom', 'gia_tri', 'nguon'];
+export const RULE_OPS = ['=', 'contains', '>=', '<='];
+
+function matchRule(val, op, cond) {
+  switch (op) {
+    case '=':        return String(val == null ? '' : val).trim().toLowerCase() === String(cond).trim().toLowerCase();
+    case 'contains': return String(val == null ? '' : val).toLowerCase().includes(String(cond).toLowerCase());
+    case '>=':       return (Number(val) || 0) >= (Number(cond) || 0);
+    case '<=':       return (Number(val) || 0) <= (Number(cond) || 0);
+    default:         return false;
+  }
+}
+
+// Chạy luật trên 1 đơn (rec có các khóa: shop, quoc_gia, can_custom, gia_tri, nguon)
+// Trả {nhom, nguoi_id} của luật ĐẦU TIÊN khớp (theo thu_tu). Không khớp → rỗng.
+export async function applyRules(env, rec) {
+  const { results } = await env.KH_DB.prepare(
+    `SELECT truong, toan_tu, gia_tri_dk, gan_nhom, gan_nguoi_id
+       FROM phan_cong_rule WHERE bat = 1 ORDER BY thu_tu ASC, id ASC`
+  ).all();
+  for (const r of results) {
+    if (matchRule(rec[r.truong], r.toan_tu, r.gia_tri_dk)) {
+      return { nhom: r.gan_nhom || '', nguoi_id: r.gan_nguoi_id || null };
+    }
+  }
+  return { nhom: '', nguoi_id: null };
+}
+
 // ─── Hex <-> bytes ────────────────────────────────────────────────────────────
 function bytesToHex(bytes) {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self'">
+<title>Luật chia đơn — CRM DAKUHO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="min-h-screen bg-zinc-100">
+<header class="bg-[#F1641E] text-white">
+  <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div><div class="text-lg font-bold">Luật chia đơn tự động</div><div class="text-white/80 text-xs">CRM DAKUHO</div></div>
+    <div class="flex items-center gap-3 text-sm">
+      <a href="/crm/khach/" class="text-white/90 hover:text-white">← Pipeline</a>
+      <button id="logout" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">Đăng xuất</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-4xl mx-auto px-4 py-6">
+  <div id="denied" class="hidden bg-white rounded-xl p-8 text-center text-zinc-600">Chỉ Sếp (admin) mới cấu hình được luật. <a href="/crm/khach/" class="text-[#F1641E] underline">Về pipeline</a></div>
+  <div id="app" class="hidden">
+    <div class="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-xl px-4 py-3 mb-4">
+      Đơn mới (nhập tay không gán sẵn, hoặc nhập từ Etsy) sẽ được tự động gán theo các luật dưới đây. Luật xét <b>từ trên xuống</b>, luật đầu tiên khớp sẽ áp dụng.
+    </div>
+    <div class="flex justify-between items-center mb-3">
+      <div class="text-sm text-zinc-500"><span id="count">0</span> luật</div>
+      <button id="addBtn" class="bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold px-4 py-2 rounded-lg text-sm">+ Thêm luật</button>
+    </div>
+    <div id="list" class="space-y-3"></div>
+  </div>
+</main>
+
+<!-- Modal -->
+<div id="modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg">
+    <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+      <h2 id="modalTitle" class="font-bold text-lg">Thêm luật</h2>
+      <button id="closeModal" class="text-zinc-400 hover:text-zinc-600 text-xl">&times;</button>
+    </div>
+    <form id="ruleForm" class="px-6 py-5 space-y-4">
+      <input type="hidden" id="f_id">
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Tên luật (tùy chọn)</label>
+        <input id="f_ten" placeholder="VD: Đơn custom giao Designer" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div class="bg-zinc-50 rounded-lg p-3 space-y-3">
+        <div class="text-sm font-medium text-zinc-700">NẾU</div>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="f_truong" class="px-2 py-2 rounded-lg border border-zinc-300 text-sm outline-none"></select>
+          <select id="f_op" class="px-2 py-2 rounded-lg border border-zinc-300 text-sm outline-none"></select>
+          <input id="f_val" placeholder="giá trị" class="px-2 py-2 rounded-lg border border-zinc-300 text-sm outline-none">
+        </div>
+        <p id="hint" class="text-xs text-zinc-400"></p>
+      </div>
+      <div class="bg-zinc-50 rounded-lg p-3 space-y-3">
+        <div class="text-sm font-medium text-zinc-700">THÌ gán</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs text-zinc-500 mb-1">Nhóm</label><select id="f_nhom" class="w-full px-2 py-2 rounded-lg border border-zinc-300 text-sm outline-none"></select></div>
+          <div><label class="block text-xs text-zinc-500 mb-1">Người (tùy chọn)</label><select id="f_nguoi" class="w-full px-2 py-2 rounded-lg border border-zinc-300 text-sm outline-none"></select></div>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Thứ tự ưu tiên (số nhỏ chạy trước)</label>
+        <input id="f_thutu" type="number" value="100" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div id="modalErr" class="hidden text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></div>
+      <button id="saveBtn" type="submit" class="w-full bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold py-2.5 rounded-lg">Lưu luật</button>
+    </form>
+  </div>
+</div>
+<div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg z-50"></div>
+
+<script>
+const FIELD_LABEL={shop:'Shop Etsy',quoc_gia:'Quốc gia',can_custom:'Cần custom',gia_tri:'Giá trị đơn (VND)',nguon:'Nguồn'};
+const OP_LABEL={'=':'bằng','contains':'chứa','>=':'≥','<=':'≤'};
+const FIELD_HINT={shop:'Nhập tên shop, vd: DakuhoStore',quoc_gia:'Nhập quốc gia, vd: US',can_custom:'Nhập 1 (có) hoặc 0 (không)',gia_tri:'Nhập số tiền VND, vd: 1000000',nguon:'Nhập nguồn, vd: etsy-import'};
+let NHOM=[], NV=[], DATA=[];
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600);}
+
+async function init(){
+  let me; try{const r=await fetch('/api/cr-me');if(r.status===401){location.href='/crm/login/';return;}me=(await r.json()).user;}catch{location.href='/crm/login/';return;}
+  if(me.vai_tro!=='admin'){$('denied').classList.remove('hidden');return;}
+  $('app').classList.remove('hidden');
+  await load();
+}
+async function load(){
+  const data=await(await fetch('/api/cr-rule-list')).json();
+  if(!data.success)return;
+  DATA=data.ds||[]; NHOM=data.nhom_list||[]; NV=data.nhan_vien||[];
+  $('f_truong').innerHTML=data.fields.map(f=>`<option value="${f}">${FIELD_LABEL[f]||f}</option>`).join('');
+  $('f_op').innerHTML=data.ops.map(o=>`<option value="${esc(o)}">${OP_LABEL[o]||o}</option>`).join('');
+  $('f_nhom').innerHTML=`<option value="">— không gán nhóm —</option>`+NHOM.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('f_nguoi').innerHTML=`<option value="">— không gán người —</option>`+NV.map(n=>`<option value="${n.id}">${esc(n.ho_ten)}</option>`).join('');
+  $('count').textContent=DATA.length;
+  render();
+}
+function ruleText(r){
+  const gan=[r.gan_nhom?('nhóm '+esc(r.gan_nhom)):'', r.gan_nguoi_ten?('người '+esc(r.gan_nguoi_ten)):''].filter(Boolean).join(' + ');
+  return `<b>NẾU</b> ${FIELD_LABEL[r.truong]||r.truong} ${OP_LABEL[r.toan_tu]||r.toan_tu} "<b>${esc(r.gia_tri_dk)}</b>" <b>THÌ</b> giao ${gan||'—'}`;
+}
+function render(){
+  $('list').innerHTML=DATA.map(r=>`<div class="bg-white rounded-xl shadow-sm p-4 flex justify-between items-start gap-3 ${r.bat?'':'opacity-50'}">
+    <div>
+      <div class="text-xs text-zinc-400 mb-0.5">#${r.thu_tu}${r.ten?' · '+esc(r.ten):''}</div>
+      <div class="text-sm text-zinc-700">${ruleText(r)}</div>
+    </div>
+    <div class="flex items-center gap-3 text-sm whitespace-nowrap">
+      <button onclick="toggle(${r.id},${r.bat?0:1})" class="${r.bat?'text-green-600':'text-zinc-400'} hover:underline">${r.bat?'Bật':'Tắt'}</button>
+      <button onclick='openEdit(${JSON.stringify(r)})' class="text-[#F1641E] hover:underline">Sửa</button>
+      <button onclick="del(${r.id})" class="text-red-500 hover:underline">Xóa</button>
+    </div>
+  </div>`).join('') || '<div class="text-center text-zinc-400 py-10">Chưa có luật nào. Đơn mới sẽ để trống nhóm cho tới khi Sếp gán tay.</div>';
+}
+$('f_truong').addEventListener('change',()=>{ $('hint').textContent=FIELD_HINT[$('f_truong').value]||''; });
+
+function openModal(){$('modal').classList.remove('hidden');$('modalErr').classList.add('hidden');}
+function closeModal(){$('modal').classList.add('hidden');}
+$('closeModal').onclick=closeModal;
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
+$('addBtn').onclick=()=>{
+  $('modalTitle').textContent='Thêm luật';$('f_id').value='';$('f_ten').value='';
+  $('f_truong').selectedIndex=0;$('f_op').selectedIndex=0;$('f_val').value='';$('f_nhom').value='';$('f_nguoi').value='';$('f_thutu').value=100;
+  $('hint').textContent=FIELD_HINT[$('f_truong').value]||''; openModal();
+};
+function openEdit(r){
+  $('modalTitle').textContent='Sửa luật';$('f_id').value=r.id;$('f_ten').value=r.ten||'';
+  $('f_truong').value=r.truong;$('f_op').value=r.toan_tu;$('f_val').value=r.gia_tri_dk||'';
+  $('f_nhom').value=r.gan_nhom||'';$('f_nguoi').value=r.gan_nguoi_id||'';$('f_thutu').value=r.thu_tu;
+  $('hint').textContent=FIELD_HINT[r.truong]||''; openModal();
+}
+$('ruleForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('modalErr').classList.add('hidden');
+  const payload={id:$('f_id').value||undefined,ten:$('f_ten').value,truong:$('f_truong').value,toan_tu:$('f_op').value,
+    gia_tri_dk:$('f_val').value,gan_nhom:$('f_nhom').value,gan_nguoi_id:$('f_nguoi').value||null,thu_tu:parseInt($('f_thutu').value||'100',10)};
+  $('saveBtn').disabled=true;$('saveBtn').textContent='Đang lưu...';
+  try{const r=await fetch('/api/cr-rule-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await r.json();
+    if(data.success){closeModal();toast('Đã lưu luật');load();}
+    else{$('modalErr').textContent=data.error||'Có lỗi';$('modalErr').classList.remove('hidden');}
+  }catch{$('modalErr').textContent='Lỗi kết nối';$('modalErr').classList.remove('hidden');}
+  $('saveBtn').disabled=false;$('saveBtn').textContent='Lưu luật';
+});
+async function toggle(id,bat){
+  const r=DATA.find(x=>x.id==id); if(!r)return;
+  await fetch('/api/cr-rule-save',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id,ten:r.ten,truong:r.truong,toan_tu:r.toan_tu,gia_tri_dk:r.gia_tri_dk,gan_nhom:r.gan_nhom,gan_nguoi_id:r.gan_nguoi_id,thu_tu:r.thu_tu,bat})});
+  load();
+}
+async function del(id){
+  if(!confirm('Xóa luật này?'))return;
+  await fetch('/api/cr-rule-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+  toast('Đã xóa');load();
+}
+$('logout').onclick=async()=>{await fetch('/api/cr-logout',{method:'POST'});location.href='/crm/login/';};
+window.openEdit=openEdit;window.toggle=toggle;window.del=del;
+init();
+</script>
+</body>
+</html>
