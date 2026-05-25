@@ -19,6 +19,12 @@ export function isValidNhom(n) {
   return NHOM_LIST.includes(n);
 }
 
+// 4 cột pipeline = trạng thái đơn Etsy của DAKUHO
+export const STAGE_LIST = ['Đã nhận đơn', 'Đang xử lý', 'Đã giao', 'Đã hoàn thành'];
+export function isValidStage(s) {
+  return STAGE_LIST.includes(s);
+}
+
 // ─── Hex <-> bytes ────────────────────────────────────────────────────────────
 function bytesToHex(bytes) {
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');

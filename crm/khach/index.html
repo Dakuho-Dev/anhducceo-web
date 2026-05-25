@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self'">
+<title>Khách hàng & Pipeline — CRM DAKUHO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Inter',sans-serif}
+.col-drop.drag-over{background:#fff7ed;outline:2px dashed #F1641E}
+.card{cursor:grab}
+.card:active{cursor:grabbing}
+</style>
+</head>
+<body class="min-h-screen bg-zinc-100">
+<header class="bg-[#F1641E] text-white">
+  <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div>
+      <div class="text-lg font-bold">Khách hàng &amp; Pipeline</div>
+      <div class="text-white/80 text-xs">CRM DAKUHO</div>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+      <a href="/crm/" class="text-white/90 hover:text-white">← Trang chính</a>
+      <a id="adminLink" href="/crm/nhan-vien/" class="hidden text-white/90 hover:text-white">Tài khoản</a>
+      <button id="logout" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">Đăng xuất</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-5">
+  <!-- Thanh công cụ -->
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <button id="addBtn" class="bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold px-4 py-2 rounded-lg text-sm">+ Thêm đơn</button>
+    <div class="flex items-center gap-2">
+      <label class="text-sm text-zinc-500">Xem:</label>
+      <select id="filterNhom" class="px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:ring-2 focus:ring-[#F1641E] outline-none"></select>
+    </div>
+    <input id="search" placeholder="Tìm tên / email / SĐT / mã đơn..." class="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:ring-2 focus:ring-[#F1641E] outline-none">
+  </div>
+
+  <!-- Bảng pipeline -->
+  <div id="board" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+  <div id="empty" class="hidden text-center text-zinc-400 py-16">Chưa có đơn nào. Bấm "+ Thêm đơn" để bắt đầu.</div>
+</main>
+
+<!-- Modal thêm/sửa đơn -->
+<div id="modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50 overflow-y-auto">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg my-8">
+    <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+      <h2 id="modalTitle" class="font-bold text-lg">Thêm đơn</h2>
+      <button id="closeModal" class="text-zinc-400 hover:text-zinc-600 text-xl">&times;</button>
+    </div>
+    <form id="khForm" class="px-6 py-5 grid grid-cols-2 gap-4">
+      <input type="hidden" id="f_id">
+      <div class="col-span-2">
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Tên khách *</label>
+        <input id="f_hoten" required class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Email</label>
+        <input id="f_email" type="email" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">SĐT</label>
+        <input id="f_phone" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Giá trị đơn (VND)</label>
+        <input id="f_giatri" type="number" min="0" step="1000" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Trạng thái</label>
+        <select id="f_stage" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none"></select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Nhóm phụ trách</label>
+        <select id="f_nhom" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none"></select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Người phụ trách</label>
+        <select id="f_nguoi" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none"></select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Shop Etsy</label>
+        <input id="f_shop" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Mã đơn</label>
+        <input id="f_madon" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <label class="col-span-2 flex items-center gap-2 text-sm text-zinc-700">
+        <input id="f_custom" type="checkbox" class="rounded border-zinc-300 text-[#F1641E] focus:ring-[#F1641E]">
+        Đơn cần thiết kế / custom
+      </label>
+      <div class="col-span-2">
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Ghi chú</label>
+        <textarea id="f_ghichu" rows="2" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none"></textarea>
+      </div>
+      <div id="modalErr" class="col-span-2 hidden text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></div>
+      <button id="saveBtn" type="submit" class="col-span-2 bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold py-2.5 rounded-lg">Lưu</button>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg z-50"></div>
+
+<script>
+let ME=null, NHOM_LIST=[], STAGE_LIST=[], NV=[], DATA=[];
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function vnd(n){ return (Number(n)||0).toLocaleString('vi-VN') + 'đ'; }
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2600); }
+let searchTimer=null;
+
+async function init(){
+  let me;
+  try { const r=await fetch('/api/cr-me'); if(r.status===401){location.href='/crm/login/';return;} me=(await r.json()).user; }
+  catch { location.href='/crm/login/'; return; }
+  ME=me;
+  if (me.vai_tro==='admin') $('adminLink').classList.remove('hidden');
+
+  const opt = await (await fetch('/api/cr-nv-options')).json();
+  NHOM_LIST=opt.nhom_list; STAGE_LIST=opt.stage_list; NV=opt.nhan_vien||[];
+
+  // Bộ lọc nhóm
+  $('filterNhom').innerHTML = `<option value="">Tất cả nhóm</option>` +
+    NHOM_LIST.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  // Mặc định: nhân viên xem việc nhóm mình
+  if (me.nhom && NHOM_LIST.includes(me.nhom)) $('filterNhom').value = me.nhom;
+
+  // Modal selects
+  $('f_stage').innerHTML = STAGE_LIST.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  $('f_nhom').innerHTML = `<option value="">— Chưa gán —</option>` + NHOM_LIST.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('f_nguoi').innerHTML = `<option value="">— Chưa gán —</option>` + NV.map(n=>`<option value="${n.id}">${esc(n.ho_ten)}${n.nhom?' ('+esc(n.nhom)+')':''}</option>`).join('');
+
+  $('filterNhom').addEventListener('change', load);
+  $('search').addEventListener('input', ()=>{ clearTimeout(searchTimer); searchTimer=setTimeout(load,350); });
+  load();
+}
+
+async function load(){
+  const params = new URLSearchParams();
+  if ($('filterNhom').value) params.set('nhom', $('filterNhom').value);
+  if ($('search').value.trim()) params.set('q', $('search').value.trim());
+  const r = await fetch('/api/cr-kh-list?'+params.toString());
+  const data = await r.json();
+  DATA = data.ds||[];
+  render();
+}
+
+function render(){
+  const board=$('board');
+  $('empty').classList.toggle('hidden', DATA.length>0);
+  board.innerHTML = STAGE_LIST.map(stage=>{
+    const items = DATA.filter(d=> (STAGE_LIST.includes(d.trang_thai)?d.trang_thai:STAGE_LIST[0])===stage );
+    const tong = items.reduce((s,d)=>s+(Number(d.gia_tri)||0),0);
+    return `<div class="bg-zinc-50 rounded-xl flex flex-col">
+      <div class="px-3 py-2.5 border-b border-zinc-200">
+        <div class="font-semibold text-sm text-zinc-700">${esc(stage)}</div>
+        <div class="text-xs text-zinc-400">${items.length} đơn · ${vnd(tong)}</div>
+      </div>
+      <div class="col-drop p-2 space-y-2 flex-1 min-h-[120px]" data-stage="${esc(stage)}">
+        ${items.map(cardHtml).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  attachDnD();
+}
+
+function cardHtml(d){
+  const nguoi = d.nguoi_phu_trach_ten ? `<span class="text-zinc-500">${esc(d.nguoi_phu_trach_ten)}</span>` : `<span class="text-amber-500">chưa gán</span>`;
+  return `<div class="card bg-white rounded-lg shadow-sm p-3 border border-zinc-100" draggable="true" data-id="${d.id}" onclick="openEdit(${d.id})">
+    <div class="flex justify-between items-start gap-2">
+      <div class="font-medium text-sm">${esc(d.ho_ten)}</div>
+      ${d.can_custom? '<span class="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">custom</span>':''}
+    </div>
+    <div class="text-sm font-semibold text-[#F1641E] mt-1">${vnd(d.gia_tri)}</div>
+    <div class="text-xs text-zinc-400 mt-1 flex flex-wrap gap-x-2">
+      ${d.shop? '<span>🏪 '+esc(d.shop)+'</span>':''}
+      ${d.nhom_phu_trach? '<span>'+esc(d.nhom_phu_trach)+'</span>':''}
+    </div>
+    <div class="text-xs mt-1">👤 ${nguoi}</div>
+  </div>`;
+}
+
+// ─── Kéo thả (desktop) ───
+let dragId=null;
+function attachDnD(){
+  document.querySelectorAll('.card').forEach(c=>{
+    c.addEventListener('dragstart', e=>{ dragId=c.dataset.id; e.dataTransfer.effectAllowed='move'; });
+  });
+  document.querySelectorAll('.col-drop').forEach(col=>{
+    col.addEventListener('dragover', e=>{ e.preventDefault(); col.classList.add('drag-over'); });
+    col.addEventListener('dragleave', ()=> col.classList.remove('drag-over'));
+    col.addEventListener('drop', async e=>{
+      e.preventDefault(); col.classList.remove('drag-over');
+      if(!dragId) return;
+      const stage=col.dataset.stage; const id=dragId; dragId=null;
+      await move(id, stage);
+    });
+  });
+}
+async function move(id, stage){
+  try {
+    const r=await fetch('/api/cr-kh-move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:parseInt(id),trang_thai:stage})});
+    const data=await r.json();
+    if(data.success){ const d=DATA.find(x=>x.id==id); if(d){d.trang_thai=stage;} render(); }
+    else toast(data.error||'Không chuyển được');
+  } catch { toast('Lỗi kết nối'); }
+}
+
+// ─── Modal ───
+function openModal(){ $('modal').classList.remove('hidden'); $('modalErr').classList.add('hidden'); }
+function closeModal(){ $('modal').classList.add('hidden'); }
+$('closeModal').onclick=closeModal;
+$('modal').addEventListener('click',e=>{ if(e.target===$('modal')) closeModal(); });
+
+$('addBtn').onclick=()=>{
+  $('modalTitle').textContent='Thêm đơn';
+  $('f_id').value=''; $('f_hoten').value=''; $('f_email').value=''; $('f_phone').value='';
+  $('f_giatri').value=''; $('f_stage').value=STAGE_LIST[0];
+  $('f_nhom').value = (ME.nhom && NHOM_LIST.includes(ME.nhom))?ME.nhom:'';
+  $('f_nguoi').value=''; $('f_shop').value=''; $('f_madon').value=''; $('f_custom').checked=false; $('f_ghichu').value='';
+  openModal();
+};
+
+function openEdit(id){
+  const d=DATA.find(x=>x.id==id); if(!d) return;
+  $('modalTitle').textContent='Sửa đơn';
+  $('f_id').value=d.id; $('f_hoten').value=d.ho_ten||''; $('f_email').value=d.email||''; $('f_phone').value=d.dien_thoai||'';
+  $('f_giatri').value=d.gia_tri||0; $('f_stage').value=STAGE_LIST.includes(d.trang_thai)?d.trang_thai:STAGE_LIST[0];
+  $('f_nhom').value=d.nhom_phu_trach||''; $('f_nguoi').value=d.nguoi_phu_trach_id||'';
+  $('f_shop').value=d.shop||''; $('f_madon').value=d.ma_don||''; $('f_custom').checked=!!d.can_custom; $('f_ghichu').value=d.ghi_chu||'';
+  openModal();
+}
+
+$('khForm').addEventListener('submit', async e=>{
+  e.preventDefault(); $('modalErr').classList.add('hidden');
+  const payload={
+    id: $('f_id').value||undefined,
+    ho_ten:$('f_hoten').value, email:$('f_email').value, dien_thoai:$('f_phone').value,
+    gia_tri:parseInt($('f_giatri').value||'0',10), trang_thai:$('f_stage').value,
+    nhom_phu_trach:$('f_nhom').value, nguoi_phu_trach_id:$('f_nguoi').value||null,
+    shop:$('f_shop').value, ma_don:$('f_madon').value, can_custom:$('f_custom').checked?1:0,
+    ghi_chu:$('f_ghichu').value
+  };
+  $('saveBtn').disabled=true; $('saveBtn').textContent='Đang lưu...';
+  try {
+    const r=await fetch('/api/cr-kh-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await r.json();
+    if(data.success){ closeModal(); toast('Đã lưu'); load(); }
+    else { $('modalErr').textContent=data.error||'Có lỗi'; $('modalErr').classList.remove('hidden'); }
+  } catch { $('modalErr').textContent='Lỗi kết nối'; $('modalErr').classList.remove('hidden'); }
+  $('saveBtn').disabled=false; $('saveBtn').textContent='Lưu';
+});
+
+$('logout').onclick=async()=>{ await fetch('/api/cr-logout',{method:'POST'}); location.href='/crm/login/'; };
+window.openEdit=openEdit;
+init();
+</script>
+</body>
+</html>
