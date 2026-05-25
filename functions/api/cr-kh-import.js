@@ -42,6 +42,7 @@ export async function onRequestPost({ request, env }) {
     if (!Number.isFinite(giaTri) || giaTri < 0) giaTri = 0;
     const shop = cleanText(row.shop, 80);
     const quocGia = cleanText(row.quoc_gia, 60);
+    const hanShip = cleanText(row.han_ship, 20);
     const canCustom = row.can_custom ? 1 : 0;
     const ghiChu = cleanText(row.ghi_chu, 1000);
 
@@ -49,9 +50,9 @@ export async function onRequestPost({ request, env }) {
 
     const res = await env.KH_DB.prepare(
       `INSERT INTO khach_hang (ho_ten, email, dien_thoai, gia_tri, trang_thai, nhom_phu_trach,
-              nguoi_phu_trach_id, shop, can_custom, ma_don, quoc_gia, ghi_chu, nguon, last_activity_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'etsy-import', datetime('now'))`
-    ).bind(hoTen, email, dienThoai, giaTri, stage0, kq.nhom || '', kq.nguoi_id || null, shop, canCustom, maDon, quocGia, ghiChu).run();
+              nguoi_phu_trach_id, shop, can_custom, ma_don, quoc_gia, han_ship, ghi_chu, nguon, last_activity_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'etsy-import', datetime('now'))`
+    ).bind(hoTen, email, dienThoai, giaTri, stage0, kq.nhom || '', kq.nguoi_id || null, shop, canCustom, maDon, quocGia, hanShip, ghiChu).run();
 
     await env.KH_DB.prepare(
       `INSERT INTO hoat_dong (khach_hang_id, loai, noi_dung) VALUES (?, 'tao', 'Nhập từ Etsy/Excel')`

@@ -1,7 +1,7 @@
 // POST /api/cr-kh-move — đổi cột pipeline (kéo thả). Nhẹ, chỉ đổi trạng thái.
 // (Mail tự động báo khách khi đổi trạng thái sẽ thêm ở Giai đoạn 3.)
 import { json } from '../_lib.js';
-import { requireUser, isValidStage } from '../_lib-cr.js';
+import { requireUser, isValidStage, getSetting, isRealEmail, sendStatusEmail } from '../_lib-cr.js';
 
 export async function onRequestPost({ request, env }) {
   const { user, error } = await requireUser(request, env);
@@ -15,7 +15,9 @@ export async function onRequestPost({ request, env }) {
   const trangThai = body.trang_thai;
   if (!id || !isValidStage(trangThai)) return json({ success: false, error: 'Tham số không hợp lệ' }, 400);
 
-  const old = await env.KH_DB.prepare(`SELECT trang_thai FROM khach_hang WHERE id = ?`).bind(id).first();
+  const old = await env.KH_DB.prepare(
+    `SELECT trang_thai, ho_ten, email, ma_don FROM khach_hang WHERE id = ?`
+  ).bind(id).first();
   if (!old) return json({ success: false, error: 'Không tìm thấy đơn' }, 404);
   if (old.trang_thai === trangThai) return json({ success: true });
 
@@ -27,5 +29,11 @@ export async function onRequestPost({ request, env }) {
     `INSERT INTO hoat_dong (khach_hang_id, loai, noi_dung) VALUES (?, 'trang_thai', ?)`
   ).bind(id, `${user.ho_ten} chuyển sang "${trangThai}"`).run();
 
-  return json({ success: true });
+  // Mail tự động báo khách (chỉ khi bật + có email thật)
+  let mailed = false;
+  const autoOn = (await getSetting(env, 'mail_auto', '1')) === '1';
+  if (autoOn && isRealEmail(old.email)) {
+    mailed = await sendStatusEmail(env, { to: old.email, hoTen: old.ho_ten, status: trangThai, maDon: old.ma_don });
+  }
+  return json({ success: true, mailed });
 }

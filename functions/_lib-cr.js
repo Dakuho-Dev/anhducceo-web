@@ -3,7 +3,7 @@
 // đăng nhập theo email, session gắn user, kiểm tra vai trò/nhóm.
 
 import {
-  COOKIE_NAME, SESSION_HOURS, json, readCookie, randomToken, timingSafeEqual
+  COOKIE_NAME, SESSION_HOURS, json, readCookie, randomToken, timingSafeEqual, isValidEmail
 } from './_lib.js';
 
 // 5 nhóm chức năng DAKUHO — dùng cho dropdown tạo tài khoản + bộ lọc "việc của nhóm tôi"
@@ -209,4 +209,58 @@ function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ─── Cài đặt key/value ────────────────────────────────────────────────────────
+export async function getSetting(env, khoa, mac_dinh = '') {
+  const row = await env.KH_DB.prepare(`SELECT gia_tri FROM cai_dat WHERE khoa = ?`).bind(khoa).first();
+  return row ? row.gia_tri : mac_dinh;
+}
+export async function setSetting(env, khoa, gia_tri) {
+  await env.KH_DB.prepare(
+    `INSERT INTO cai_dat (khoa, gia_tri, updated_at) VALUES (?, ?, datetime('now'))
+     ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri, updated_at = datetime('now')`
+  ).bind(khoa, String(gia_tri)).run();
+}
+
+// Email "thật": hợp lệ + KHÔNG phải email ẩn @etsy.com
+export function isRealEmail(email) {
+  const e = (email || '').trim().toLowerCase();
+  return isValidEmail(e) && !e.endsWith('@etsy.com') && !e.endsWith('.etsy.com');
+}
+
+// ─── Mail trạng thái đơn cho khách (tiếng Anh — khách Etsy quốc tế) ────────────
+const STATUS_MSG = {
+  'Đã nhận đơn':   { subject: 'We’ve received your order', head: 'Order received', body: 'Thank you for your order! We’ve received it and it’s now in our queue.' },
+  'Đang xử lý':    { subject: 'Your order is being prepared', head: 'In production', body: 'Good news — your order is now being prepared and produced by our team.' },
+  'Đã giao':       { subject: 'Your order has shipped', head: 'Shipped', body: 'Your order is on its way! Thank you for your patience.' },
+  'Đã hoàn thành': { subject: 'Your order is complete', head: 'Completed', body: 'Your order is complete. We hope you love it — a review would mean a lot to us!' }
+};
+
+export async function sendStatusEmail(env, { to, hoTen, status, maDon }) {
+  const resendKey = env.RESEND_API_KEY;
+  if (!resendKey) return false;
+  const msg = STATUS_MSG[status];
+  if (!msg) return false;
+
+  const ref = maDon ? ` (Order ${escapeHtml(maDon)})` : '';
+  const html = `<!DOCTYPE html><html><body style="margin:0;background:#f4f4f5;font-family:Inter,Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 0"><tr><td align="center">
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.06)">
+<tr><td style="background:${BRAND};padding:26px 32px;color:#fff;font-size:20px;font-weight:700">DAKUHO</td></tr>
+<tr><td style="padding:32px">
+<div style="display:inline-block;background:#fff7ed;color:${BRAND};font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;margin-bottom:14px">${escapeHtml(msg.head)}</div>
+<h1 style="margin:0 0 10px;font-size:22px;color:#18181b">Hi ${escapeHtml(hoTen || 'there')},</h1>
+<p style="margin:0;color:#52525b;font-size:15px;line-height:1.6">${msg.body}${ref}</p>
+</td></tr>
+<tr><td style="padding:18px 32px;background:#fafafa;color:#a1a1aa;font-size:12px">DAKUHO · This is an automated order update.</td></tr>
+</table></td></tr></table></body></html>`;
+  const text = `Hi ${hoTen || 'there'},\n\n${msg.body}${ref}\n\nDAKUHO`;
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: `DAKUHO <donhang@anhducceo.com>`, to: [to], subject: msg.subject + ref, html, text })
+  });
+  return res.ok;
 }

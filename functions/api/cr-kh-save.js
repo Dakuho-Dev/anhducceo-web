@@ -1,6 +1,7 @@
 // POST /api/cr-kh-save — tạo mới hoặc sửa 1 khách/đơn
 import { json, cleanText, isValidEmail, isValidPhone } from '../_lib.js';
-import { requireUser, isValidNhom, isValidStage, STAGE_LIST, applyRules } from '../_lib-cr.js';
+import { requireUser, isValidNhom, isValidStage, STAGE_LIST, applyRules,
+         getSetting, isRealEmail, sendStatusEmail } from '../_lib-cr.js';
 
 export async function onRequestPost({ request, env }) {
   const { error } = await requireUser(request, env);
@@ -35,19 +36,34 @@ export async function onRequestPost({ request, env }) {
   const quocGia = cleanText(body.quoc_gia, 60);
   const ghiChu = cleanText(body.ghi_chu, 1000);
   const nguon = cleanText(body.nguon, 40) || 'thu-cong';
+  const hanShip = cleanText(body.han_ship, 20);
 
   const id = body.id ? parseInt(body.id, 10) : 0;
 
   if (id) {
-    const old = await env.KH_DB.prepare(`SELECT id FROM khach_hang WHERE id = ?`).bind(id).first();
+    const old = await env.KH_DB.prepare(
+      `SELECT trang_thai, ho_ten, email, ma_don FROM khach_hang WHERE id = ?`
+    ).bind(id).first();
     if (!old) return json({ success: false, error: 'Không tìm thấy đơn' }, 404);
     await env.KH_DB.prepare(
       `UPDATE khach_hang SET ho_ten=?, email=?, dien_thoai=?, gia_tri=?, trang_thai=?,
               nhom_phu_trach=?, nguoi_phu_trach_id=?, shop=?, can_custom=?, ma_don=?, quoc_gia=?,
-              ghi_chu=?, updated_at=datetime('now'), last_activity_at=datetime('now')
+              han_ship=?, ghi_chu=?, updated_at=datetime('now'), last_activity_at=datetime('now')
         WHERE id=?`
-    ).bind(hoTen, email, dienThoai, giaTri, trangThai, nhomPt, nguoiPtId, shop, canCustom, maDon, quocGia, ghiChu, id).run();
-    return json({ success: true, id });
+    ).bind(hoTen, email, dienThoai, giaTri, trangThai, nhomPt, nguoiPtId, shop, canCustom, maDon, quocGia, hanShip, ghiChu, id).run();
+
+    // Đổi trạng thái khi sửa → mail báo khách (nếu bật + email thật)
+    let mailed = false;
+    if (old.trang_thai !== trangThai) {
+      await env.KH_DB.prepare(
+        `INSERT INTO hoat_dong (khach_hang_id, loai, noi_dung) VALUES (?, 'trang_thai', ?)`
+      ).bind(id, `Chuyển sang "${trangThai}"`).run();
+      const autoOn = (await getSetting(env, 'mail_auto', '1')) === '1';
+      if (autoOn && isRealEmail(email)) {
+        mailed = await sendStatusEmail(env, { to: email, hoTen, status: trangThai, maDon });
+      }
+    }
+    return json({ success: true, id, mailed });
   }
 
   // Tạo mới: nếu chưa gán nhóm/người → chạy luật chia đơn tự động
@@ -59,9 +75,9 @@ export async function onRequestPost({ request, env }) {
 
   const res = await env.KH_DB.prepare(
     `INSERT INTO khach_hang (ho_ten, email, dien_thoai, gia_tri, trang_thai, nhom_phu_trach,
-            nguoi_phu_trach_id, shop, can_custom, ma_don, quoc_gia, ghi_chu, nguon, last_activity_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-  ).bind(hoTen, email, dienThoai, giaTri, trangThai, finalNhom, finalNguoi, shop, canCustom, maDon, quocGia, ghiChu, nguon).run();
+            nguoi_phu_trach_id, shop, can_custom, ma_don, quoc_gia, han_ship, ghi_chu, nguon, last_activity_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+  ).bind(hoTen, email, dienThoai, giaTri, trangThai, finalNhom, finalNguoi, shop, canCustom, maDon, quocGia, hanShip, ghiChu, nguon).run();
   const newId = res.meta?.last_row_id;
 
   await env.KH_DB.prepare(

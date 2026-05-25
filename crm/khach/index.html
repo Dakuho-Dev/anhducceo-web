@@ -39,7 +39,9 @@ body{font-family:'Inter',sans-serif}
       <label class="text-sm text-zinc-500">Xem:</label>
       <select id="filterNhom" class="px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:ring-2 focus:ring-[#F1641E] outline-none"></select>
     </div>
-    <input id="search" placeholder="Tìm tên / email / SĐT / mã đơn..." class="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:ring-2 focus:ring-[#F1641E] outline-none">
+    <input id="search" placeholder="Tìm tên / email / SĐT / mã đơn..." class="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-zinc-300 text-sm focus:ring-2 focus:ring-[#F1641E] outline-none">
+    <button id="mailToggle" class="hidden text-sm px-3 py-2 rounded-lg border whitespace-nowrap" title="Bật/tắt mail tự động báo khách khi đổi trạng thái"></button>
+    <button id="alertBtn" class="hidden text-sm px-3 py-2 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 whitespace-nowrap" title="Quét đơn rủi ro & bắn Telegram cho Sếp ngay">🔔 Kiểm tra rủi ro</button>
   </div>
 
   <!-- Bảng pipeline -->
@@ -91,6 +93,10 @@ body{font-family:'Inter',sans-serif}
       <div>
         <label class="block text-sm font-medium text-zinc-700 mb-1">Mã đơn</label>
         <input id="f_madon" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Hạn ship (cho báo động)</label>
+        <input id="f_hanship" type="date" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
       </div>
       <label class="col-span-2 flex items-center gap-2 text-sm text-zinc-700">
         <input id="f_custom" type="checkbox" class="rounded border-zinc-300 text-[#F1641E] focus:ring-[#F1641E]">
@@ -148,7 +154,20 @@ async function init(){
   try { const r=await fetch('/api/cr-me'); if(r.status===401){location.href='/crm/login/';return;} me=(await r.json()).user; }
   catch { location.href='/crm/login/'; return; }
   ME=me;
-  if (me.vai_tro==='admin'){ $('adminLink').classList.remove('hidden'); $('ruleLink').classList.remove('hidden'); }
+  if (me.vai_tro==='admin'){
+    $('adminLink').classList.remove('hidden'); $('ruleLink').classList.remove('hidden');
+    const mt=$('mailToggle'); mt.classList.remove('hidden');
+    const setMt=on=>{ mt.dataset.on=on?'1':'0'; mt.textContent='Mail tự động: '+(on?'Bật':'Tắt');
+      mt.className='text-sm px-3 py-2 rounded-lg border whitespace-nowrap '+(on?'bg-green-50 border-green-300 text-green-700':'bg-zinc-100 border-zinc-300 text-zinc-500'); };
+    try{ const s=await(await fetch('/api/cr-setting')).json(); setMt(s.mail_auto==='1'); }catch{ setMt(true); }
+    mt.onclick=async()=>{ const next=mt.dataset.on!=='1'; await fetch('/api/cr-setting',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mail_auto:next})}); setMt(next); toast('Mail tự động: '+(next?'Bật':'Tắt')); };
+    const ab=$('alertBtn'); ab.classList.remove('hidden');
+    ab.onclick=async()=>{ ab.disabled=true; ab.textContent='Đang quét...';
+      try{ const r=await(await fetch('/api/cr-alert-check',{method:'POST'})).json();
+        toast(r.total>0?`Có ${r.total} đơn rủi ro — đã gửi Telegram cho Sếp`:'Không có đơn nào rủi ro 🎉'); }
+      catch{ toast('Lỗi kết nối'); }
+      ab.disabled=false; ab.textContent='🔔 Kiểm tra rủi ro'; };
+  }
 
   const opt = await (await fetch('/api/cr-nv-options')).json();
   NHOM_LIST=opt.nhom_list; STAGE_LIST=opt.stage_list; NV=opt.nhan_vien||[];
@@ -251,7 +270,7 @@ $('addBtn').onclick=()=>{
   $('f_id').value=''; $('f_hoten').value=''; $('f_email').value=''; $('f_phone').value='';
   $('f_giatri').value=''; $('f_stage').value=STAGE_LIST[0];
   $('f_nhom').value = (ME.nhom && NHOM_LIST.includes(ME.nhom))?ME.nhom:'';
-  $('f_nguoi').value=''; $('f_shop').value=''; $('f_madon').value=''; $('f_custom').checked=false; $('f_ghichu').value='';
+  $('f_nguoi').value=''; $('f_shop').value=''; $('f_madon').value=''; $('f_hanship').value=''; $('f_custom').checked=false; $('f_ghichu').value='';
   openModal();
 };
 
@@ -261,7 +280,7 @@ function openEdit(id){
   $('f_id').value=d.id; $('f_hoten').value=d.ho_ten||''; $('f_email').value=d.email||''; $('f_phone').value=d.dien_thoai||'';
   $('f_giatri').value=d.gia_tri||0; $('f_stage').value=STAGE_LIST.includes(d.trang_thai)?d.trang_thai:STAGE_LIST[0];
   $('f_nhom').value=d.nhom_phu_trach||''; $('f_nguoi').value=d.nguoi_phu_trach_id||'';
-  $('f_shop').value=d.shop||''; $('f_madon').value=d.ma_don||''; $('f_custom').checked=!!d.can_custom; $('f_ghichu').value=d.ghi_chu||'';
+  $('f_shop').value=d.shop||''; $('f_madon').value=d.ma_don||''; $('f_hanship').value=d.han_ship||''; $('f_custom').checked=!!d.can_custom; $('f_ghichu').value=d.ghi_chu||'';
   openModal();
 }
 
@@ -272,7 +291,7 @@ $('khForm').addEventListener('submit', async e=>{
     ho_ten:$('f_hoten').value, email:$('f_email').value, dien_thoai:$('f_phone').value,
     gia_tri:parseInt($('f_giatri').value||'0',10), trang_thai:$('f_stage').value,
     nhom_phu_trach:$('f_nhom').value, nguoi_phu_trach_id:$('f_nguoi').value||null,
-    shop:$('f_shop').value, ma_don:$('f_madon').value, can_custom:$('f_custom').checked?1:0,
+    shop:$('f_shop').value, ma_don:$('f_madon').value, han_ship:$('f_hanship').value, can_custom:$('f_custom').checked?1:0,
     ghi_chu:$('f_ghichu').value
   };
   $('saveBtn').disabled=true; $('saveBtn').textContent='Đang lưu...';
@@ -286,7 +305,7 @@ $('khForm').addEventListener('submit', async e=>{
 });
 
 // ─── Nhập từ Excel/CSV ───
-const TARGETS=[['','— Bỏ qua —'],['ho_ten','Tên khách'],['email','Email'],['dien_thoai','SĐT'],['gia_tri','Giá trị đơn'],['shop','Shop'],['ma_don','Mã đơn'],['quoc_gia','Quốc gia'],['can_custom','Cần custom'],['ghi_chu','Ghi chú']];
+const TARGETS=[['','— Bỏ qua —'],['ho_ten','Tên khách'],['email','Email'],['dien_thoai','SĐT'],['gia_tri','Giá trị đơn'],['shop','Shop'],['ma_don','Mã đơn'],['quoc_gia','Quốc gia'],['han_ship','Hạn ship'],['can_custom','Cần custom'],['ghi_chu','Ghi chú']];
 const DETECT={
   ho_ten:['họ tên','ho ten','ship name','full name','buyer','khách','khach','name','tên','ten'],
   email:['email','e-mail','mail'],
@@ -295,11 +314,12 @@ const DETECT={
   ma_don:['order id','receipt','mã đơn','ma don','order'],
   shop:['shop','store','cửa hàng'],
   quoc_gia:['ship country','country','quốc gia','quoc gia'],
+  han_ship:['ship by','estimated ship','ship date','hạn ship','han ship','ngày giao'],
   can_custom:['personalization','personaliz','custom','cá nhân'],
   ghi_chu:['variations','message','note','ghi chú','ghi chu','remark']
 };
 let IMP_HEADERS=[], IMP_ROWS=[];
-function detectField(h){ const s=h.toLowerCase().trim(); for(const f of ['ho_ten','email','dien_thoai','gia_tri','ma_don','shop','quoc_gia','can_custom','ghi_chu']){ if(DETECT[f].some(k=>s.includes(k))) return f; } return ''; }
+function detectField(h){ const s=h.toLowerCase().trim(); for(const f of ['ho_ten','email','dien_thoai','gia_tri','ma_don','shop','quoc_gia','han_ship','can_custom','ghi_chu']){ if(DETECT[f].some(k=>s.includes(k))) return f; } return ''; }
 function parsePaste(text){
   const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim()!=='');
   if(lines.length<2) return null;
