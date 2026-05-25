@@ -19,6 +19,22 @@ binding = "DC_DB"
 database_name = "abs-duyet-chi"
 database_id = "15974725-cde2-48e5-9441-02814326cc65"
 
+# Bài 16 — Khu Góp ý (AI phỏng vấn nhân viên về kế hoạch kinh doanh)
+[[d1_databases]]
+binding = "GY_DB"
+database_name = "abs-gop-y"
+database_id = "f5b88521-ba67-4b18-bb2a-858df9ae044a"
+
+# Bài 18 — Theo dõi dự án qua Google Sheet + AI
+[[d1_databases]]
+binding = "DUAN_DB"
+database_name = "abs-du-an"
+database_id = "2548d309-8c04-4601-aed7-18ce2afce1b5"
+
+# Bài 16 — Workers AI (Llama 3.3). Bật binding "AI" — KHÔNG cần API key.
+[ai]
+binding = "AI"
+
 [vars]
 NGUONG_TIEN = "5000000"
 EMAIL_KT = "kcvn.anhduc@gmail.com"
@@ -28,3 +44,6 @@ CEO_NAME = "Nguyễn Anh Đức"
 CONG_TY = "DAKUHO"
 # Telegram ID nhan vien duoc phep gui /chi qua bot (cach nhau dau phay). De trong = chi CEO + KT.
 NV_CHAT_IDS = ""
+# Bài 18 — tên dự án + hạn hoàn tất (đếm ngược). Đổi ở đây nếu sau này theo dõi dự án khác.
+DUAN_PROJECT = "Triển khai khai thác chéo shop"
+DUAN_DEADLINE = "2026-06-30"

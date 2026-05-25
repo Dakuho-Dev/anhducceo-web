@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com;">
+  <title>Theo dõi dự án — DAKUHO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #f6f7f9; }
+    .brand-grad { background: linear-gradient(115deg, #F1641E 0%, #ff8a4c 55%, #ffb07a 100%); }
+    @keyframes fadeUp { from { opacity:0; transform: translateY(14px);} to {opacity:1; transform:translateY(0);} }
+    .fade-up { animation: fadeUp .45s cubic-bezier(.22,.68,0,1.2) forwards; }
+    .card { transition: transform .18s ease, box-shadow .18s ease; }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,.08); }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg);} }
+    .tabbtn.active { background:#fff; color:#F1641E; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  </style>
+</head>
+<body class="text-gray-800">
+
+  <!-- ───────── MÀN ĐĂNG NHẬP ───────── -->
+  <div id="loginView" class="hidden min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl overflow-hidden fade-up">
+      <div class="brand-grad px-7 py-8 text-white">
+        <div class="text-2xl">📊</div>
+        <h1 class="text-xl font-extrabold mt-2">Phòng điều hành dự án</h1>
+        <p class="text-white/85 text-sm mt-1">DAKUHO · khu vực nội bộ</p>
+      </div>
+      <form id="loginForm" class="p-7 space-y-4">
+        <div>
+          <label class="block text-sm font-semibold mb-1.5 text-gray-700">Mật khẩu</label>
+          <input id="pw" type="password" autocomplete="current-password" required
+                 class="w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400">
+        </div>
+        <p id="loginErr" class="hidden text-sm text-red-600"></p>
+        <button type="submit" id="loginBtn"
+                class="w-full brand-grad text-white font-semibold py-2.5 rounded-lg hover:opacity-95 transition">
+          Đăng nhập
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ───────── DASHBOARD ───────── -->
+  <div id="dashView" class="hidden">
+    <header class="brand-grad text-white">
+      <div class="max-w-6xl mx-auto px-4 py-5 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-white/80 text-xs font-semibold uppercase tracking-wide">Theo dõi dự án</p>
+          <h1 id="projTitle" class="text-lg sm:text-xl font-extrabold leading-tight"></h1>
+        </div>
+        <button id="logoutBtn" class="text-white/85 hover:text-white text-sm font-medium border border-white/40 rounded-lg px-3 py-1.5">Đăng xuất</button>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+      <!-- Thanh hành động -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <button id="refreshBtn"
+                class="inline-flex items-center justify-center gap-2 bg-[#F1641E] hover:bg-[#c94d15] text-white font-semibold px-5 py-3 rounded-xl shadow-sm transition">
+          <svg id="refreshIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span id="refreshLabel">Lấy báo cáo mới</span>
+        </button>
+        <p id="lastFetch" class="text-sm text-gray-500"></p>
+      </div>
+
+      <!-- Tóm tắt AI -->
+      <section id="summaryBox" class="hidden bg-white rounded-2xl shadow-sm border border-orange-100 fade-up">
+        <div class="px-5 py-3 border-b border-orange-100 flex items-center gap-2">
+          <span class="text-lg">🤖</span>
+          <h2 class="font-bold text-gray-800">AI tóm tắt</h2>
+          <span id="changeBadge" class="hidden ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-[#c94d15]"></span>
+        </div>
+        <div id="summaryText" class="px-5 py-4 text-[15px] leading-relaxed text-gray-700 whitespace-pre-line"></div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="inline-flex bg-gray-200/70 rounded-xl p-1 gap-1">
+        <button data-tab="kanban" class="tabbtn active px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 transition">📋 Kanban</button>
+        <button data-tab="count"  class="tabbtn px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 transition">⏳ Đếm ngược</button>
+      </div>
+
+      <!-- View KANBAN -->
+      <section id="kanbanView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></section>
+
+      <!-- View ĐẾM NGƯỢC -->
+      <section id="countView" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm p-7 text-center fade-up">
+          <p class="text-sm font-semibold text-gray-500 uppercase tracking-wide">Còn lại tới hạn hoàn tất</p>
+          <div class="mt-3 flex items-end justify-center gap-2">
+            <span id="daysLeft" class="text-6xl sm:text-7xl font-extrabold text-[#F1641E] leading-none">--</span>
+            <span class="text-xl font-bold text-gray-400 mb-2">ngày</span>
+          </div>
+          <p id="deadlineLine" class="mt-2 text-gray-500"></p>
+
+          <div class="mt-7 max-w-md mx-auto">
+            <div class="flex justify-between text-sm font-semibold text-gray-600 mb-1.5">
+              <span>Tiến độ hoàn thành</span>
+              <span id="progPct">0%</span>
+            </div>
+            <div class="h-4 bg-gray-200 rounded-full overflow-hidden">
+              <div id="progBar" class="h-full brand-grad rounded-full transition-all duration-700" style="width:0%"></div>
+            </div>
+            <p id="progLine" class="mt-2 text-sm text-gray-500"></p>
+          </div>
+
+          <div id="countBreakdown" class="mt-7 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto"></div>
+        </div>
+      </section>
+
+      <p id="emptyHint" class="hidden text-center text-gray-500 py-10">
+        Chưa có dữ liệu. Bấm <b>“Lấy báo cáo mới”</b> để app đọc Google Sheet lần đầu.
+      </p>
+    </main>
+    <footer class="text-center text-xs text-gray-400 py-6">
+      Tạo trong khóa Agent Boss Starter — agentboss.vn/starter
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg z-50"></div>
+
+  <script>
+    const COLS = [
+      { key: 'Chưa làm',     dot: '#9ca3af', bg: 'bg-gray-50',   ring: 'border-gray-200' },
+      { key: 'Đang làm',     dot: '#2563eb', bg: 'bg-blue-50',   ring: 'border-blue-200' },
+      { key: 'Đang gặp khó', dot: '#dc2626', bg: 'bg-red-50',    ring: 'border-red-200' },
+      { key: 'Xong',         dot: '#16a34a', bg: 'bg-green-50',  ring: 'border-green-200' },
+    ];
+    const STATUS_SET = COLS.map(c => c.key.toLowerCase());
+    function normStatus(s){
+      const t = (s||'').trim().toLowerCase();
+      const i = STATUS_SET.indexOf(t);
+      return i >= 0 ? COLS[i].key : 'Chưa làm';
+    }
+    function el(tag, cls, txt){ const e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
+    function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3800); }
+
+    let DEADLINE = '';
+
+    // ───────── Đăng nhập / khởi động ─────────
+    async function boot(){
+      const r = await fetch('/api/du-an/state', { method:'GET' });
+      if (r.status === 401){ showLogin(); return; }
+      const data = await r.json();
+      showDash(data);
+    }
+    function showLogin(){
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('dashView').classList.add('hidden');
+    }
+    function showDash(data){
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashView').classList.remove('hidden');
+      DEADLINE = data.deadline || '';
+      document.getElementById('projTitle').textContent = data.project || 'Dự án';
+      render(data);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const btn=document.getElementById('loginBtn'), err=document.getElementById('loginErr');
+      err.classList.add('hidden'); btn.disabled=true; btn.textContent='Đang kiểm tra…';
+      try{
+        const r = await fetch('/api/du-an/login', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ password: document.getElementById('pw').value })
+        });
+        const d = await r.json();
+        if (d.success){ await boot(); }
+        else { err.textContent = d.error || 'Sai mật khẩu'; err.classList.remove('hidden'); }
+      } catch { err.textContent='Lỗi kết nối'; err.classList.remove('hidden'); }
+      btn.disabled=false; btn.textContent='Đăng nhập';
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async ()=>{
+      await fetch('/api/du-an/logout', { method:'POST' });
+      location.reload();
+    });
+
+    // ───────── Lấy báo cáo mới ─────────
+    document.getElementById('refreshBtn').addEventListener('click', async ()=>{
+      const btn=document.getElementById('refreshBtn'), icon=document.getElementById('refreshIcon'), label=document.getElementById('refreshLabel');
+      btn.disabled=true; icon.classList.add('spin'); label.textContent='Đang đọc Sheet + hỏi AI…';
+      try{
+        const r = await fetch('/api/du-an/report', { method:'POST' });
+        const d = await r.json();
+        if (!d.success){ toast('⚠️ ' + (d.error || 'Có lỗi xảy ra')); }
+        else {
+          render(d);
+          if (d.unchanged) toast('Không có thay đổi so với lần trước.');
+          else {
+            const tg = d.telegram_sent ? ' · đã báo Telegram 📲' : '';
+            toast((d.firstTime ? 'Đã tải báo cáo lần đầu' : `Có ${d.changes.length} thay đổi mới`) + tg);
+          }
+        }
+      } catch { toast('⚠️ Lỗi kết nối'); }
+      btn.disabled=false; icon.classList.remove('spin'); label.textContent='Lấy báo cáo mới';
+    });
+
+    // ───────── Tabs ─────────
+    document.querySelectorAll('.tabbtn').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        document.querySelectorAll('.tabbtn').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        const t=b.dataset.tab;
+        document.getElementById('kanbanView').classList.toggle('hidden', t!=='kanban');
+        document.getElementById('countView').classList.toggle('hidden', t!=='count');
+      });
+    });
+
+    // ───────── Render ─────────
+    function render(data){
+      const tasks = data.tasks || [];
+      const stats = data.stats || { counts:{}, total:0, done:0 };
+
+      // Tóm tắt AI
+      if (data.summary){
+        document.getElementById('summaryBox').classList.remove('hidden');
+        document.getElementById('summaryText').textContent = data.summary;
+        const badge=document.getElementById('changeBadge');
+        if (data.changes && data.changes.length){ badge.textContent = `${data.changes.length} thay đổi`; badge.classList.remove('hidden'); }
+        else badge.classList.add('hidden');
+      }
+      // Thời điểm cập nhật
+      if (data.fetched_at){
+        const dt = new Date(data.fetched_at);
+        document.getElementById('lastFetch').textContent = 'Cập nhật lúc ' + dt.toLocaleString('vi-VN', { timeZone:'Asia/Ho_Chi_Minh' });
+      }
+      document.getElementById('emptyHint').classList.toggle('hidden', tasks.length>0);
+
+      // Kanban
+      const board = document.getElementById('kanbanView');
+      board.innerHTML='';
+      const grouped = { 'Chưa làm':[], 'Đang làm':[], 'Đang gặp khó':[], 'Xong':[] };
+      tasks.forEach(t => grouped[normStatus(t.status)].push(t));
+      COLS.forEach(col=>{
+        const list = grouped[col.key];
+        const wrap = el('div', `rounded-2xl ${col.bg} border ${col.ring} p-3 fade-up`);
+        const head = el('div','flex items-center gap-2 px-1 mb-3');
+        const dot = el('span','inline-block w-2.5 h-2.5 rounded-full'); dot.style.background=col.dot;
+        head.appendChild(dot);
+        head.appendChild(el('span','font-bold text-gray-700 text-sm', col.key));
+        head.appendChild(el('span','ml-auto text-xs font-semibold text-gray-400', String(list.length)));
+        wrap.appendChild(head);
+        if (!list.length) wrap.appendChild(el('p','text-xs text-gray-400 px-1 py-2','— trống —'));
+        list.forEach(t=>{
+          const card = el('div','card bg-white rounded-xl shadow-sm p-3 mb-2.5 border border-black/5');
+          card.appendChild(el('p','font-semibold text-gray-800 text-sm leading-snug', t.task));
+          const meta = el('div','flex flex-wrap items-center gap-1.5 mt-2');
+          if (t.shop) meta.appendChild(el('span','text-[11px] font-semibold px-2 py-0.5 rounded-full bg-orange-100 text-[#c94d15]', '🏪 '+t.shop));
+          if (t.who)  meta.appendChild(el('span','text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600', '👤 '+t.who));
+          if (t.han)  meta.appendChild(el('span','text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600', '⏰ '+t.han));
+          card.appendChild(meta);
+          if (t.update) card.appendChild(el('p','text-xs text-gray-500 mt-2 leading-snug', t.update));
+          wrap.appendChild(card);
+        });
+        board.appendChild(wrap);
+      });
+
+      // Đếm ngược
+      renderCountdown(stats);
+    }
+
+    function renderCountdown(stats){
+      // Số ngày còn lại
+      let daysTxt='--', dlLine='';
+      if (DEADLINE){
+        const dl = new Date(DEADLINE + 'T23:59:59+07:00');
+        const now = new Date();
+        const diff = Math.ceil((dl - now) / 86400000);
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(DEADLINE);
+        const dvi = m ? `${m[3]}/${m[2]}/${m[1]}` : DEADLINE;
+        if (diff > 0){ daysTxt=String(diff); dlLine = `Hạn hoàn tất: ${dvi}`; }
+        else if (diff === 0){ daysTxt='0'; dlLine = `Hôm nay là hạn chót (${dvi})!`; }
+        else { daysTxt='0'; dlLine = `Đã quá hạn ${Math.abs(diff)} ngày (hạn ${dvi})`; }
+      }
+      document.getElementById('daysLeft').textContent = daysTxt;
+      document.getElementById('deadlineLine').textContent = dlLine;
+
+      const total = stats.total||0, done = stats.done||0;
+      const pct = total ? Math.round(done/total*100) : 0;
+      document.getElementById('progPct').textContent = pct+'%';
+      document.getElementById('progBar').style.width = pct+'%';
+      document.getElementById('progLine').textContent = `${done}/${total} việc đã hoàn thành`;
+
+      const bd = document.getElementById('countBreakdown'); bd.innerHTML='';
+      COLS.forEach(col=>{
+        const n = (stats.counts && stats.counts[col.key]) || 0;
+        const box = el('div','rounded-xl bg-gray-50 border border-gray-100 p-3');
+        const top = el('div','flex items-center justify-center gap-1.5');
+        const dot = el('span','inline-block w-2 h-2 rounded-full'); dot.style.background=col.dot;
+        top.appendChild(dot); top.appendChild(el('span','text-xs font-semibold text-gray-500', col.key));
+        box.appendChild(top);
+        box.appendChild(el('p','text-2xl font-extrabold text-gray-800 mt-1', String(n)));
+        bd.appendChild(box);
+      });
+    }
+
+    boot();
+  </script>
+</body>
+</html>

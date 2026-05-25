@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com;">
+  <title>Khu Góp ý — DAKUHO</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    *{font-family:'Inter',sans-serif}
+    body{background:#FFF7F3;margin:0}
+    .grad{background:linear-gradient(135deg,#F1641E 0%,#FF8A3D 100%)}
+    .card{background:#fff;border-radius:18px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+    input,textarea,select{outline:none}
+    .inp{width:100%;padding:.7rem .9rem;border:1.5px solid #f1ddd2;border-radius:12px;font-size:14px;background:#fff}
+    .inp:focus{border-color:#F1641E}
+    .btn{background:#F1641E;color:#fff;font-weight:700;padding:.7rem 1.4rem;border-radius:12px;transition:.15s;display:inline-flex;align-items:center;gap:.4rem}
+    .btn:hover{background:#d8540f}.btn:disabled{opacity:.5}
+    .btn-ghost{border:1.5px solid #f1ddd2;color:#6b5;padding:.55rem 1rem;border-radius:12px;color:#7a6a60}
+    .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+    .modal.open{display:flex}
+    .mbubble{max-width:85%;padding:9px 13px;border-radius:14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+    .spin{width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+    @keyframes sp{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginView" class="hidden min-h-screen flex items-center justify-center p-5">
+  <div class="card w-full max-w-sm p-7">
+    <div class="grad w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-4">💬</div>
+    <h1 class="text-xl font-extrabold text-gray-800">Khu Góp ý</h1>
+    <p class="text-sm text-gray-500 mt-1 mb-5">Lấy ý kiến team bằng AI phỏng vấn. Đăng nhập để tiếp tục.</p>
+    <input id="pw" type="password" class="inp mb-3" placeholder="Mật khẩu khu Góp ý" autocomplete="current-password">
+    <button id="loginBtn" class="btn w-full justify-center">Đăng nhập</button>
+    <p id="loginErr" class="text-red-500 text-sm mt-3 hidden"></p>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="appView" class="hidden">
+  <div class="grad text-white">
+    <div class="max-w-3xl mx-auto px-5 py-5 flex items-center justify-between">
+      <div>
+        <div class="font-extrabold text-lg leading-tight">💬 Khu Góp ý</div>
+        <div class="text-white/85 text-xs">AI phỏng vấn team về kế hoạch · DAKUHO</div>
+      </div>
+      <button id="logoutBtn" class="text-white/90 text-sm border border-white/40 rounded-lg px-3 py-1.5">Đăng xuất</button>
+    </div>
+  </div>
+
+  <div class="max-w-3xl mx-auto px-5 py-6 space-y-6">
+
+    <!-- Tạo đợt mới -->
+    <div class="card p-6">
+      <h2 class="font-extrabold text-gray-800 text-lg mb-1">➕ Tạo đợt lấy ý kiến mới</h2>
+      <p class="text-sm text-gray-500 mb-5">Dán kế hoạch + thêm nhân viên. Hệ thống gửi mỗi người 1 link riêng để AI phỏng vấn.</p>
+
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Tiêu đề kế hoạch</label>
+      <input id="tieuDe" class="inp mb-4" placeholder="VD: Kế hoạch tăng trưởng Etsy lên 50 tỷ năm 2026">
+
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Nội dung kế hoạch</label>
+      <textarea id="noiDung" rows="6" class="inp mb-4" placeholder="Dán toàn bộ nội dung kế hoạch ở đây — càng rõ, AI hỏi càng đúng trọng tâm…"></textarea>
+
+      <label class="block text-sm font-semibold text-gray-700 mb-1">Điều Sếp muốn AI đào ra từ team</label>
+      <textarea id="mucTieu" rows="3" class="inp mb-5" placeholder="VD: Đào những lo lắng team đang giấu, không dám nói trong họp về việc khai thác chéo các shop Etsy (bỏ mô hình 1 người ôm 1-2 shop)."></textarea>
+
+      <label class="block text-sm font-semibold text-gray-700 mb-2">Nhân viên được phỏng vấn</label>
+      <div id="nvRows" class="space-y-2 mb-3"></div>
+      <button id="addRow" class="btn-ghost text-sm">+ Thêm nhân viên</button>
+
+      <div class="mt-5 flex items-center gap-3">
+        <button id="taoBtn" class="btn">Gửi lời mời phỏng vấn</button>
+        <span id="taoMsg" class="text-sm"></span>
+      </div>
+    </div>
+
+    <!-- Danh sách đợt -->
+    <div class="flex items-center justify-between">
+      <h2 class="font-extrabold text-gray-800 text-lg">📋 Các đợt đã tạo</h2>
+      <button id="refreshBtn" class="text-sm text-orange-600 font-semibold">↻ Làm mới</button>
+    </div>
+    <div id="dsList" class="space-y-4"><p class="text-gray-400 text-sm">Đang tải…</p></div>
+  </div>
+</div>
+
+<!-- ===== MODAL transcript ===== -->
+<div id="modal" class="modal">
+  <div class="card w-full max-w-lg max-h-[82vh] flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-3 border-b border-orange-100">
+      <div id="modalTitle" class="font-bold text-gray-800">Nội dung trò chuyện</div>
+      <button id="modalClose" class="text-gray-400 text-2xl leading-none">&times;</button>
+    </div>
+    <div id="modalBody" class="p-4 overflow-y-auto space-y-2 bg-[#FFF7F3]"></div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+
+  // ---------- Auth ----------
+  $('loginBtn').addEventListener('click', login);
+  $('pw').addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+  async function login(){
+    const err = $('loginErr'); err.classList.add('hidden');
+    const r = await fetch('/api/gy-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('pw').value})});
+    const d = await r.json();
+    if(d.success){ showApp(); }
+    else { err.textContent = d.error || 'Sai mật khẩu'; err.classList.remove('hidden'); }
+  }
+  $('logoutBtn').addEventListener('click', async () => {
+    await fetch('/api/gy-logout',{method:'POST'});
+    location.reload();
+  });
+
+  function showLogin(){ $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
+  function showApp(){ $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); initRows(); loadDs(); }
+
+  // ---------- NV rows ----------
+  function rowHtml(){
+    return `<div class="nvRow grid grid-cols-12 gap-2">
+      <input class="inp col-span-3 nv-ten" placeholder="Tên">
+      <input class="inp col-span-5 nv-email" placeholder="Email" type="email">
+      <input class="inp col-span-3 nv-vaitro" placeholder="Vai trò">
+      <button class="nv-del col-span-1 text-gray-400 text-xl">&times;</button>
+    </div>`;
+  }
+  function initRows(){ $('nvRows').innerHTML = rowHtml() + rowHtml(); bindDel(); }
+  function bindDel(){
+    document.querySelectorAll('.nv-del').forEach(b => b.onclick = e => {
+      if(document.querySelectorAll('.nvRow').length > 1) e.target.closest('.nvRow').remove();
+    });
+  }
+  $('addRow').addEventListener('click', () => { $('nvRows').insertAdjacentHTML('beforeend', rowHtml()); bindDel(); });
+
+  // ---------- Tạo đợt ----------
+  $('taoBtn').addEventListener('click', async () => {
+    const msg = $('taoMsg'); msg.textContent=''; msg.className='text-sm';
+    const nhan_vien = [...document.querySelectorAll('.nvRow')].map(r => ({
+      ten: r.querySelector('.nv-ten').value.trim(),
+      email: r.querySelector('.nv-email').value.trim(),
+      vai_tro: r.querySelector('.nv-vaitro').value.trim()
+    })).filter(x => x.ten || x.email);
+
+    const payload = { tieu_de:$('tieuDe').value.trim(), noi_dung:$('noiDung').value.trim(), muc_tieu:$('mucTieu').value.trim(), nhan_vien };
+    if(!payload.tieu_de || !payload.noi_dung || !payload.muc_tieu || nhan_vien.length===0){
+      msg.textContent='⚠ Điền đủ tiêu đề, nội dung, mục tiêu và ít nhất 1 nhân viên.'; msg.classList.add('text-red-500'); return;
+    }
+    $('taoBtn').disabled=true; $('taoBtn').innerHTML='<span class="spin"></span> Đang gửi…';
+    try {
+      const r = await fetch('/api/gy-tao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const d = await r.json();
+      if(d.success){
+        const okN = d.ketQua.filter(x=>x.sent).length;
+        const failN = d.ketQua.length - okN;
+        msg.innerHTML = `✅ Đã tạo đợt &amp; gửi mail cho <b>${okN}</b> người` + (failN?` (<span class="text-red-500">${failN} email lỗi</span>)`:'') + '.';
+        msg.classList.add('text-green-600');
+        $('tieuDe').value=$('noiDung').value=$('mucTieu').value=''; initRows();
+        loadDs();
+      } else { msg.textContent = '⚠ ' + (d.error||'Lỗi'); msg.classList.add('text-red-500'); }
+    } catch(e){ msg.textContent='⚠ Mất kết nối.'; msg.classList.add('text-red-500'); }
+    $('taoBtn').disabled=false; $('taoBtn').innerHTML='Gửi lời mời phỏng vấn';
+  });
+
+  // ---------- Danh sách ----------
+  const stChip = { 'chua-mo':['#9ca3af','#f3f4f6','Chưa mở'], 'dang-tra-loi':['#b45309','#fef3c7','Đang trả lời'], 'xong':['#15803d','#dcfce7','✓ Xong'] };
+  $('refreshBtn').addEventListener('click', loadDs);
+
+  async function loadDs(){
+    try {
+      const r = await fetch('/api/gy-ds');
+      if(r.status===401){ showLogin(); return; }
+      const d = await r.json();
+      if(!d.success){ $('dsList').innerHTML='<p class="text-red-500 text-sm">Lỗi tải dữ liệu.</p>'; return; }
+      if(d.ke_hoach.length===0){ $('dsList').innerHTML='<p class="text-gray-400 text-sm">Chưa có đợt nào. Tạo đợt đầu tiên ở trên nhé.</p>'; return; }
+      $('dsList').innerHTML = d.ke_hoach.map(planCard).join('');
+      bindCardEvents();
+    } catch(e){ $('dsList').innerHTML='<p class="text-red-500 text-sm">Mất kết nối.</p>'; }
+  }
+
+  function planCard(p){
+    const pct = p.tong_so ? Math.round(p.so_xong/p.tong_so*100) : 0;
+    const nv = p.nhan_vien.map(n => {
+      const c = stChip[n.trang_thai] || stChip['chua-mo'];
+      return `<div class="flex items-center justify-between py-1.5 border-b border-orange-50 last:border-0">
+        <div class="text-sm"><span class="font-semibold text-gray-800">${esc(n.ten)}</span>${n.vai_tro?` <span class="text-gray-400">· ${esc(n.vai_tro)}</span>`:''}</div>
+        <div class="flex items-center gap-2">
+          <span class="badge" style="color:${c[0]};background:${c[1]}">${c[2]}</span>
+          ${n.so_luot>0?`<button class="viewChat text-xs text-orange-600 font-semibold" data-id="${n.id}" data-ten="${esc(n.ten)}">Xem chat</button>`:''}
+        </div>
+      </div>`;
+    }).join('');
+
+    const th = p.tong_hop ? `<div class="mt-4 p-4 rounded-xl bg-[#FFF1E8] border border-orange-100">
+        <div class="font-bold text-orange-700 text-sm mb-2">🧠 Bản tổng hợp của AI</div>
+        <div class="text-[13.5px] text-gray-700 whitespace-pre-wrap leading-relaxed">${esc(p.tong_hop)}</div>
+      </div>` :
+      (p.so_xong < p.tong_so ? `<div class="mt-3 text-xs text-gray-400">⏳ Sẽ tự tổng hợp khi cả ${p.tong_so} người trả lời xong.</div>` : '');
+
+    return `<div class="card p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="font-bold text-gray-800">${esc(p.tieu_de)}</div>
+        <span class="badge shrink-0" style="color:#c2410c;background:#ffedd5">${p.so_xong}/${p.tong_so} xong</span>
+      </div>
+      <div class="h-1.5 bg-orange-100 rounded-full mt-3 mb-3 overflow-hidden"><div class="h-full grad" style="width:${pct}%"></div></div>
+      <div>${nv}</div>
+      ${th}
+    </div>`;
+  }
+
+  function bindCardEvents(){
+    document.querySelectorAll('.viewChat').forEach(b => b.onclick = () => openChat(b.dataset.id, b.dataset.ten));
+  }
+
+  // ---------- Modal transcript ----------
+  async function openChat(id, ten){
+    $('modalTitle').textContent = 'Trò chuyện với ' + ten;
+    $('modalBody').innerHTML = '<p class="text-gray-400 text-sm">Đang tải…</p>';
+    $('modal').classList.add('open');
+    const r = await fetch('/api/gy-ds?loi_moi=' + encodeURIComponent(id));
+    const d = await r.json();
+    if(!d.success){ $('modalBody').innerHTML='<p class="text-red-500 text-sm">Lỗi.</p>'; return; }
+    $('modalBody').innerHTML = (d.tin_nhan||[]).map(m =>
+      `<div class="flex ${m.vai_tro==='ai'?'justify-start':'justify-end'}">
+        <div class="mbubble ${m.vai_tro==='ai'?'bg-white text-gray-800':'bg-orange-500 text-white'}">${esc(m.noi_dung)}</div>
+      </div>`).join('') || '<p class="text-gray-400 text-sm">Chưa có tin nhắn.</p>';
+  }
+  $('modalClose').addEventListener('click', () => $('modal').classList.remove('open'));
+  $('modal').addEventListener('click', e => { if(e.target===$('modal')) $('modal').classList.remove('open'); });
+
+  // ---------- Boot ----------
+  (async () => {
+    const r = await fetch('/api/gy-ds');
+    if(r.status===401){ showLogin(); } else { showApp(); }
+  })();
+</script>
+</body>
+</html>
