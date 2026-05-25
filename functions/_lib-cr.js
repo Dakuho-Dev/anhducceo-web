@@ -1,0 +1,176 @@
+// Bài 19 — Lõi auth nhiều người cho CRM DAKUHO
+// Dùng lại các helper chung của Bài 13 (_lib.js) + thêm: hash mật khẩu,
+// đăng nhập theo email, session gắn user, kiểm tra vai trò/nhóm.
+
+import {
+  COOKIE_NAME, SESSION_HOURS, json, readCookie, randomToken, timingSafeEqual
+} from './_lib.js';
+
+// 5 nhóm chức năng DAKUHO — dùng cho dropdown tạo tài khoản + bộ lọc "việc của nhóm tôi"
+export const NHOM_LIST = [
+  'IDea',
+  'Designer',
+  'Support – Tin nhắn',
+  'Support – Custom đơn',
+  'Support – Đặt & xử lý đơn'
+];
+
+export function isValidNhom(n) {
+  return NHOM_LIST.includes(n);
+}
+
+// ─── Hex <-> bytes ────────────────────────────────────────────────────────────
+function bytesToHex(bytes) {
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function hexToBytes(hex) {
+  const arr = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return arr;
+}
+
+// ─── Hash mật khẩu (PBKDF2-SHA256, Web Crypto — có sẵn trên Cloudflare) ────────
+// Trả {hash, salt} dạng hex. Nếu truyền saltHex → dùng lại salt đó (để verify).
+export async function hashPassword(password, saltHex) {
+  const enc = new TextEncoder();
+  const salt = saltHex ? hexToBytes(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMaterial, 256
+  );
+  return { hash: bytesToHex(new Uint8Array(bits)), salt: bytesToHex(salt) };
+}
+
+export async function verifyPassword(password, saltHex, hashHex) {
+  if (!saltHex || !hashHex) return false;
+  const { hash } = await hashPassword(password, saltHex);
+  return timingSafeEqual(hash, hashHex);
+}
+
+// Mật khẩu hợp lệ: >= 8 ký tự, <= 100
+export function isValidPassword(s) {
+  return typeof s === 'string' && s.length >= 8 && s.length <= 100;
+}
+
+// ─── Session gắn với user ─────────────────────────────────────────────────────
+export async function createUserSession(env, nhanVienId, hours = SESSION_HOURS) {
+  const token = randomToken(32);
+  await env.KH_DB.prepare(
+    `INSERT INTO session (token, expires_at, nhan_vien_id)
+     VALUES (?, datetime('now', '+${hours} hours'), ?)`
+  ).bind(token, nhanVienId).run();
+  return token;
+}
+
+// Trả về user đang đăng nhập (kèm vai_tro, nhom) hoặc null.
+// Tài khoản bị khóa → coi như chưa đăng nhập.
+export async function getUser(request, env) {
+  const token = readCookie(request, COOKIE_NAME);
+  if (!token) return null;
+
+  await env.KH_DB.prepare(
+    `DELETE FROM session WHERE expires_at < datetime('now')`
+  ).run();
+
+  const row = await env.KH_DB.prepare(
+    `SELECT nv.id, nv.ho_ten, nv.email, nv.nhom, nv.vai_tro, nv.la_quan_ly, nv.trang_thai
+       FROM session s JOIN nhan_vien nv ON nv.id = s.nhan_vien_id
+      WHERE s.token = ? AND s.expires_at > datetime('now')`
+  ).bind(token).first();
+
+  if (!row || row.trang_thai !== 'hoat_dong') return null;
+  return row;
+}
+
+// Bắt buộc đăng nhập — trả {user} hoặc {error: Response}
+export async function requireUser(request, env) {
+  const user = await getUser(request, env);
+  if (!user) return { error: json({ success: false, error: 'Chưa đăng nhập' }, 401) };
+  return { user };
+}
+
+// Bắt buộc là admin (Sếp)
+export async function requireAdmin(request, env) {
+  const { user, error } = await requireUser(request, env);
+  if (error) return { error };
+  if (user.vai_tro !== 'admin') {
+    return { error: json({ success: false, error: 'Chỉ Sếp (admin) được phép' }, 403) };
+  }
+  return { user };
+}
+
+// ─── Token mời / reset ────────────────────────────────────────────────────────
+// Tạo token 1 lần dùng, mặc định hết hạn sau 48 giờ.
+export async function createInviteToken(env, nhanVienId, loai, hours = 48) {
+  const token = randomToken(32);
+  await env.KH_DB.prepare(
+    `INSERT INTO loi_moi (token, nhan_vien_id, loai, expires_at)
+     VALUES (?, ?, ?, datetime('now', '+${hours} hours'))`
+  ).bind(token, nhanVienId, loai).run();
+  return token;
+}
+
+// Đọc token còn hiệu lực (chưa dùng, chưa hết hạn). Trả row loi_moi + nhan_vien_id, hoặc null.
+export async function readInviteToken(env, token, loai) {
+  if (!token) return null;
+  return await env.KH_DB.prepare(
+    `SELECT * FROM loi_moi
+      WHERE token = ? AND loai = ? AND da_dung = 0 AND expires_at > datetime('now')`
+  ).bind(token, loai).first();
+}
+
+export async function consumeInviteToken(env, token) {
+  await env.KH_DB.prepare(`UPDATE loi_moi SET da_dung = 1 WHERE token = ?`).bind(token).run();
+}
+
+// ─── Gửi mail mời / đặt lại mật khẩu (Resend, domain anhducceo.com đã verify) ──
+const FROM_EMAIL = 'crm@anhducceo.com';
+const FROM_NAME = 'CRM DAKUHO';
+const BRAND = '#F1641E'; // cam Etsy — kênh bán chính của DAKUHO
+
+export async function sendAuthEmail(env, { to, hoTen, link, loai }) {
+  const resendKey = env.RESEND_API_KEY;
+  if (!resendKey) return false;
+
+  const isInvite = loai === 'moi';
+  const subject = isInvite
+    ? 'Mời bạn kích hoạt tài khoản CRM DAKUHO'
+    : 'Đặt lại mật khẩu CRM DAKUHO';
+  const tieuDe = isInvite ? 'Chào mừng vào CRM DAKUHO' : 'Đặt lại mật khẩu';
+  const loiNhan = isInvite
+    ? 'Bạn được mời tham gia hệ thống CRM của DAKUHO. Bấm nút bên dưới để đặt mật khẩu và kích hoạt tài khoản:'
+    : 'Bạn (hoặc quản trị viên) vừa yêu cầu đặt lại mật khẩu CRM DAKUHO. Bấm nút bên dưới để đặt mật khẩu mới:';
+  const nutChu = isInvite ? 'Đặt mật khẩu & kích hoạt' : 'Đặt lại mật khẩu';
+
+  const html = `<!DOCTYPE html><html lang="vi"><body style="margin:0;background:#f4f4f5;font-family:Inter,Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 0"><tr><td align="center">
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.06)">
+<tr><td style="background:${BRAND};padding:28px 32px;color:#fff;font-size:20px;font-weight:700">CRM DAKUHO</td></tr>
+<tr><td style="padding:32px">
+<h1 style="margin:0 0 8px;font-size:22px;color:#18181b">${tieuDe}</h1>
+<p style="margin:0 0 4px;color:#52525b;font-size:15px">Chào ${escapeHtml(hoTen)},</p>
+<p style="margin:16px 0;color:#52525b;font-size:15px;line-height:1.6">${loiNhan}</p>
+<p style="margin:28px 0"><a href="${link}" style="background:${BRAND};color:#fff;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:600;font-size:15px;display:inline-block">${nutChu}</a></p>
+<p style="margin:16px 0 0;color:#a1a1aa;font-size:13px;line-height:1.6">Link này chỉ dùng được 1 lần và sẽ hết hạn sau 48 giờ. Nếu bạn không yêu cầu, hãy bỏ qua mail này.</p>
+</td></tr>
+<tr><td style="padding:18px 32px;background:#fafafa;color:#a1a1aa;font-size:12px">DAKUHO · Hệ thống nội bộ — Tạo trong khóa Agent Boss Starter</td></tr>
+</table></td></tr></table></body></html>`;
+
+  const text = `${tieuDe}\n\nChào ${hoTen},\n\n${loiNhan}\n\n${link}\n\nLink chỉ dùng 1 lần, hết hạn sau 48 giờ.\n\nCRM DAKUHO`;
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: `${FROM_NAME} <${FROM_EMAIL}>`, to: [to], reply_to: FROM_EMAIL, subject, html, text })
+  });
+  return res.ok;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}

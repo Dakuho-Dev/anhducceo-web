@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self'">
+<title>CRM DAKUHO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="min-h-screen bg-zinc-100">
+<header class="bg-[#F1641E] text-white">
+  <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div>
+      <div class="text-lg font-bold">CRM DAKUHO</div>
+      <div class="text-white/80 text-xs">Hệ thống nội bộ</div>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+      <span id="me" class="text-white/90"></span>
+      <button id="logout" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">Đăng xuất</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-8">
+  <div id="hello" class="mb-6"></div>
+  <div class="grid sm:grid-cols-2 gap-4">
+    <a id="adminCard" href="/crm/nhan-vien/" class="hidden bg-white rounded-2xl shadow-sm p-6 hover:shadow-md transition">
+      <div class="text-[#F1641E] text-2xl mb-2">&#128101;</div>
+      <div class="font-semibold text-lg">Quản lý tài khoản</div>
+      <div class="text-sm text-zinc-500 mt-1">Tạo, mời, phân nhóm & phân quyền nhân viên.</div>
+    </a>
+    <div class="bg-white rounded-2xl shadow-sm p-6 opacity-70">
+      <div class="text-zinc-400 text-2xl mb-2">&#128203;</div>
+      <div class="font-semibold text-lg">Khách hàng & Pipeline</div>
+      <div class="text-sm text-zinc-500 mt-1">Thu lead, chia đơn, bảng kéo thả — <span class="text-amber-600 font-medium">Giai đoạn 2, sắp có</span>.</div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function init(){
+  let me;
+  try { const r = await fetch('/api/cr-me'); if (r.status===401){ location.href='/crm/login/'; return; } me=(await r.json()).user; }
+  catch { location.href='/crm/login/'; return; }
+  $('me').textContent = me.ho_ten;
+  const nhom = me.nhom ? ' · Nhóm ' + esc(me.nhom) : '';
+  $('hello').innerHTML = `<h1 class="text-2xl font-bold text-zinc-800">Chào ${esc(me.ho_ten)} 👋</h1>
+    <p class="text-zinc-500 mt-1">${me.vai_tro==='admin'?'Admin':'Nhân viên'}${nhom}</p>`;
+  if (me.vai_tro==='admin') $('adminCard').classList.remove('hidden');
+}
+$('logout').onclick = async ()=>{ await fetch('/api/cr-logout',{method:'POST'}); location.href='/crm/login/'; };
+init();
+</script>
+</body>
+</html>

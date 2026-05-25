@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self'">
+<title>Quản lý tài khoản — CRM DAKUHO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="min-h-screen bg-zinc-100">
+<!-- Header -->
+<header class="bg-[#F1641E] text-white">
+  <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div>
+      <div class="text-lg font-bold">Quản lý tài khoản</div>
+      <div class="text-white/80 text-xs">CRM DAKUHO</div>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+      <a href="/crm/" class="text-white/90 hover:text-white">← Trang chính</a>
+      <span id="me" class="hidden sm:inline text-white/90"></span>
+      <button id="logout" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg">Đăng xuất</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-6">
+  <div id="denied" class="hidden bg-white rounded-xl p-8 text-center text-zinc-600">
+    Chỉ Sếp (admin) mới xem được trang này.
+    <a href="/crm/" class="text-[#F1641E] underline">Về trang chính</a>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="flex items-center justify-between mb-4">
+      <div class="text-sm text-zinc-500"><span id="count">0</span> tài khoản</div>
+      <button id="addBtn" class="bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold px-4 py-2 rounded-lg text-sm">+ Thêm nhân viên</button>
+    </div>
+
+    <!-- Bảng (desktop) -->
+    <div class="hidden md:block bg-white rounded-xl shadow-sm overflow-hidden">
+      <table class="w-full text-sm">
+        <thead class="bg-zinc-50 text-zinc-500 text-left">
+          <tr>
+            <th class="px-4 py-3 font-medium">Họ tên</th>
+            <th class="px-4 py-3 font-medium">Email</th>
+            <th class="px-4 py-3 font-medium">Nhóm</th>
+            <th class="px-4 py-3 font-medium">Vai trò</th>
+            <th class="px-4 py-3 font-medium">Trạng thái</th>
+            <th class="px-4 py-3 font-medium text-right">Hành động</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <!-- Cards (mobile) -->
+    <div id="cards" class="md:hidden space-y-3"></div>
+  </div>
+</main>
+
+<!-- Modal thêm/sửa -->
+<div id="modal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md">
+    <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+      <h2 id="modalTitle" class="font-bold text-lg">Thêm nhân viên</h2>
+      <button id="closeModal" class="text-zinc-400 hover:text-zinc-600 text-xl leading-none">&times;</button>
+    </div>
+    <form id="nvForm" class="px-6 py-5 space-y-4">
+      <input type="hidden" id="f_id">
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Họ tên</label>
+        <input id="f_hoten" required class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Email</label>
+        <input id="f_email" type="email" required class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+        <p id="emailNote" class="hidden text-xs text-zinc-400 mt-1">Không đổi được email sau khi tạo.</p>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Vai trò</label>
+        <select id="f_vaitro" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none">
+          <option value="nhanvien">Nhân viên</option>
+          <option value="admin">Admin (xem & chỉnh hết)</option>
+        </select>
+      </div>
+      <div id="nhomWrap">
+        <label class="block text-sm font-medium text-zinc-700 mb-1">Nhóm</label>
+        <select id="f_nhom" class="w-full px-3 py-2 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] outline-none"></select>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-zinc-700">
+        <input id="f_quanly" type="checkbox" class="rounded border-zinc-300 text-[#F1641E] focus:ring-[#F1641E]">
+        Gắn nhãn "quản lý" (để dành — cho xem rộng hơn về sau)
+      </label>
+      <div id="modalErr" class="hidden text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></div>
+      <div id="linkBox" class="hidden text-xs bg-amber-50 text-amber-800 rounded-lg px-3 py-2 break-all">
+        Mail chưa gửi được — gửi tay link này cho nhân viên: <span id="linkVal" class="font-mono"></span>
+      </div>
+      <button id="saveBtn" type="submit" class="w-full bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold py-2.5 rounded-lg">Lưu</button>
+    </form>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg z-50"></div>
+
+<script>
+const NHOM_LIST = ['IDea','Designer','Support – Tin nhắn','Support – Custom đơn','Support – Đặt & xử lý đơn'];
+const TT = {
+  cho_kich_hoat: {t:'Chờ kích hoạt', c:'bg-amber-100 text-amber-700'},
+  hoat_dong:     {t:'Đang hoạt động', c:'bg-green-100 text-green-700'},
+  khoa:          {t:'Đã khóa', c:'bg-red-100 text-red-700'}
+};
+let ME = null;
+
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2800); }
+
+async function init(){
+  let me;
+  try { const r = await fetch('/api/cr-me'); if (r.status===401){ location.href='/crm/login/'; return; } me = (await r.json()).user; }
+  catch { location.href='/crm/login/'; return; }
+  ME = me;
+  $('me').textContent = me.ho_ten;
+  if (me.vai_tro !== 'admin'){ $('denied').classList.remove('hidden'); return; }
+  $('app').classList.remove('hidden');
+  // fill nhóm select
+  $('f_nhom').innerHTML = NHOM_LIST.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  load();
+}
+
+async function load(){
+  const r = await fetch('/api/cr-nv-list');
+  const data = await r.json();
+  if (!data.success) return;
+  const ds = data.ds || [];
+  $('count').textContent = ds.length;
+  $('rows').innerHTML = ds.map(rowHtml).join('');
+  $('cards').innerHTML = ds.map(cardHtml).join('');
+}
+
+function badge(tt){ const b=TT[tt]||{t:tt,c:'bg-zinc-100 text-zinc-600'}; return `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${b.c}">${b.t}</span>`; }
+function vaiTroLabel(v){ return v==='admin'?'Admin':'Nhân viên'; }
+
+function actions(nv){
+  const lock = nv.trang_thai==='khoa'
+    ? `<button onclick="doAction(${nv.id},'mo')" class="text-green-600 hover:underline">Mở khóa</button>`
+    : `<button onclick="doAction(${nv.id},'khoa')" class="text-red-600 hover:underline">Khóa</button>`;
+  return `<button onclick='openEdit(${JSON.stringify(nv)})' class="text-[#F1641E] hover:underline">Sửa</button>
+    <button onclick="doAction(${nv.id},'gui-lai-moi')" class="text-zinc-500 hover:underline">Gửi lại link</button>
+    ${lock}`;
+}
+
+function rowHtml(nv){
+  return `<tr class="border-t border-zinc-100">
+    <td class="px-4 py-3 font-medium">${esc(nv.ho_ten)} ${nv.la_quan_ly?'<span class="text-xs text-[#F1641E]">(QL)</span>':''}</td>
+    <td class="px-4 py-3 text-zinc-600">${esc(nv.email)}</td>
+    <td class="px-4 py-3 text-zinc-600">${esc(nv.nhom)||'—'}</td>
+    <td class="px-4 py-3">${vaiTroLabel(nv.vai_tro)}</td>
+    <td class="px-4 py-3">${badge(nv.trang_thai)}</td>
+    <td class="px-4 py-3 text-right space-x-3 whitespace-nowrap text-sm">${actions(nv)}</td>
+  </tr>`;
+}
+function cardHtml(nv){
+  return `<div class="bg-white rounded-xl shadow-sm p-4">
+    <div class="flex justify-between items-start">
+      <div><div class="font-semibold">${esc(nv.ho_ten)} ${nv.la_quan_ly?'<span class="text-xs text-[#F1641E]">(QL)</span>':''}</div>
+      <div class="text-sm text-zinc-500">${esc(nv.email)}</div></div>
+      ${badge(nv.trang_thai)}
+    </div>
+    <div class="text-sm text-zinc-600 mt-2">${esc(nv.nhom)||'—'} · ${vaiTroLabel(nv.vai_tro)}</div>
+    <div class="mt-3 space-x-3 text-sm">${actions(nv)}</div>
+  </div>`;
+}
+
+// ─── Modal ───
+function openModal(){ $('modal').classList.remove('hidden'); $('modalErr').classList.add('hidden'); $('linkBox').classList.add('hidden'); }
+function closeModal(){ $('modal').classList.add('hidden'); }
+$('closeModal').onclick = closeModal;
+$('modal').addEventListener('click', e=>{ if(e.target===$('modal')) closeModal(); });
+
+function syncNhomVisibility(){ $('nhomWrap').style.display = $('f_vaitro').value==='admin' ? 'none' : 'block'; }
+$('f_vaitro').addEventListener('change', syncNhomVisibility);
+
+$('addBtn').onclick = ()=>{
+  $('modalTitle').textContent='Thêm nhân viên';
+  $('f_id').value=''; $('f_hoten').value=''; $('f_email').value='';
+  $('f_email').disabled=false; $('emailNote').classList.add('hidden');
+  $('f_vaitro').value='nhanvien'; $('f_nhom').value=NHOM_LIST[0]; $('f_quanly').checked=false;
+  syncNhomVisibility(); openModal();
+};
+
+function openEdit(nv){
+  $('modalTitle').textContent='Sửa nhân viên';
+  $('f_id').value=nv.id; $('f_hoten').value=nv.ho_ten; $('f_email').value=nv.email;
+  $('f_email').disabled=true; $('emailNote').classList.remove('hidden');
+  $('f_vaitro').value=nv.vai_tro; $('f_nhom').value=nv.nhom||NHOM_LIST[0]; $('f_quanly').checked=!!nv.la_quan_ly;
+  syncNhomVisibility(); openModal();
+}
+
+$('nvForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  $('modalErr').classList.add('hidden'); $('linkBox').classList.add('hidden');
+  const id = $('f_id').value;
+  const payload = {
+    ho_ten: $('f_hoten').value, vai_tro: $('f_vaitro').value,
+    nhom: $('f_vaitro').value==='admin' ? '' : $('f_nhom').value,
+    la_quan_ly: $('f_quanly').checked ? 1 : 0
+  };
+  let url='/api/cr-nv-create';
+  if (id){ url='/api/cr-nv-update'; payload.id=parseInt(id); }
+  else { payload.email = $('f_email').value; }
+  $('saveBtn').disabled=true; $('saveBtn').textContent='Đang lưu...';
+  try {
+    const r = await fetch(url, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data = await r.json();
+    if (data.success){
+      if (data.link){ $('linkVal').textContent=data.link; $('linkBox').classList.remove('hidden'); toast('Đã tạo. Mail chưa gửi được — copy link bên dưới.'); }
+      else { closeModal(); toast(id?'Đã cập nhật':'Đã tạo & gửi mail mời'); }
+      load();
+    } else { $('modalErr').textContent=data.error||'Có lỗi'; $('modalErr').classList.remove('hidden'); }
+  } catch { $('modalErr').textContent='Lỗi kết nối'; $('modalErr').classList.remove('hidden'); }
+  $('saveBtn').disabled=false; $('saveBtn').textContent='Lưu';
+});
+
+async function doAction(id, action){
+  if (action==='khoa' && !confirm('Khóa tài khoản này? Người đó sẽ bị đăng xuất ngay.')) return;
+  try {
+    const r = await fetch('/api/cr-nv-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})});
+    const data = await r.json();
+    if (data.success){
+      if (data.link){ prompt('Mail chưa gửi được — copy link gửi tay cho nhân viên:', data.link); }
+      else toast(action==='gui-lai-moi'?'Đã gửi lại link':'Xong');
+      load();
+    } else toast(data.error||'Có lỗi');
+  } catch { toast('Lỗi kết nối'); }
+}
+
+$('logout').onclick = async ()=>{ await fetch('/api/cr-logout',{method:'POST'}); location.href='/crm/login/'; };
+window.openEdit = openEdit; window.doAction = doAction;
+init();
+</script>
+</body>
+</html>

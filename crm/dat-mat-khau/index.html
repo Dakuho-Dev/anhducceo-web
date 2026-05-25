@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com 'unsafe-inline'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; connect-src 'self'">
+<title>Đặt mật khẩu — CRM DAKUHO</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="min-h-screen bg-zinc-100 flex items-center justify-center p-4">
+<div class="w-full max-w-md">
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="bg-[#F1641E] px-8 py-7 text-white">
+      <div id="title" class="text-2xl font-bold">Đặt mật khẩu</div>
+      <div id="subtitle" class="text-white/80 text-sm mt-1">Đang kiểm tra link...</div>
+    </div>
+    <div class="px-8 py-7">
+      <div id="invalid" class="hidden text-sm text-red-600 bg-red-50 rounded-lg px-3 py-3">
+        Link đã hết hạn hoặc đã được dùng.
+        <a href="/crm/quen-mat-khau/" class="text-[#F1641E] underline font-medium">Yêu cầu link mới</a>.
+      </div>
+      <form id="form" class="hidden space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-zinc-700 mb-1">Mật khẩu mới</label>
+          <input id="pw1" type="password" autocomplete="new-password" required minlength="8"
+            class="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] focus:border-[#F1641E] outline-none">
+          <p class="text-xs text-zinc-400 mt-1">Tối thiểu 8 ký tự.</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-zinc-700 mb-1">Nhập lại mật khẩu</label>
+          <input id="pw2" type="password" autocomplete="new-password" required minlength="8"
+            class="w-full px-4 py-2.5 rounded-lg border border-zinc-300 focus:ring-2 focus:ring-[#F1641E] focus:border-[#F1641E] outline-none">
+        </div>
+        <div id="err" class="hidden text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></div>
+        <button id="btn" type="submit"
+          class="w-full bg-[#F1641E] hover:bg-[#d35414] text-white font-semibold py-2.5 rounded-lg transition">
+          Lưu mật khẩu & đăng nhập
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const token = params.get('token') || '';
+const form = document.getElementById('form');
+const invalid = document.getElementById('invalid');
+const err = document.getElementById('err');
+const btn = document.getElementById('btn');
+const subtitle = document.getElementById('subtitle');
+
+function showErr(m){ err.textContent = m; err.classList.remove('hidden'); }
+
+async function init(){
+  if (!token){ subtitle.textContent=''; invalid.classList.remove('hidden'); return; }
+  try {
+    const res = await fetch('/api/cr-check-token?token=' + encodeURIComponent(token));
+    const data = await res.json();
+    if (!data.success){ subtitle.textContent=''; invalid.classList.remove('hidden'); return; }
+    document.getElementById('title').textContent = data.loai === 'moi' ? 'Kích hoạt tài khoản' : 'Đặt lại mật khẩu';
+    subtitle.textContent = data.ho_ten + ' · ' + data.email;
+    form.classList.remove('hidden');
+  } catch {
+    subtitle.textContent=''; invalid.classList.remove('hidden');
+  }
+}
+init();
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  err.classList.add('hidden');
+  const p1 = document.getElementById('pw1').value;
+  const p2 = document.getElementById('pw2').value;
+  if (p1.length < 8) return showErr('Mật khẩu phải từ 8 ký tự trở lên.');
+  if (p1 !== p2) return showErr('Hai lần nhập mật khẩu chưa khớp.');
+  btn.disabled = true; btn.textContent = 'Đang lưu...';
+  try {
+    const res = await fetch('/api/cr-set-password', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ token, password: p1 })
+    });
+    const data = await res.json();
+    if (data.success){ location.href = '/crm/'; return; }
+    showErr(data.error || 'Không lưu được, thử lại.');
+  } catch { showErr('Lỗi kết nối, thử lại sau.'); }
+  btn.disabled = false; btn.textContent = 'Lưu mật khẩu & đăng nhập';
+});
+</script>
+</body>
+</html>
