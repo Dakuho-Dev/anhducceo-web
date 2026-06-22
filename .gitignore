@@ -1,0 +1,16 @@
+# Cloudflare/Wrangler local state (bản sao D1 local — KHÔNG đẩy lên)
+.wrangler/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Secrets (không bao giờ commit)
+.dev.vars
+.env
+.env.*
+
+# Dependencies / build
+node_modules/
+dist/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,23 @@
+-- Thêm cột erank_kw (từ khóa để mở trên eRank) + gán cho từng chủ đề.
+ALTER TABLE timeline ADD COLUMN erank_kw TEXT;
+UPDATE timeline SET erank_kw='100th day of school' WHERE id=1;
+UPDATE timeline SET erank_kw='valentine'           WHERE id=2;
+UPDATE timeline SET erank_kw='st patricks day'     WHERE id=3;
+UPDATE timeline SET erank_kw='easter'              WHERE id=4;
+UPDATE timeline SET erank_kw='baseball'            WHERE id=5;
+UPDATE timeline SET erank_kw='nurses week'         WHERE id=6;
+UPDATE timeline SET erank_kw='lab week'            WHERE id=7;
+UPDATE timeline SET erank_kw='graduation'          WHERE id=8;
+UPDATE timeline SET erank_kw='mothers day'         WHERE id=9;
+UPDATE timeline SET erank_kw='teacher appreciation' WHERE id=10;
+UPDATE timeline SET erank_kw='fathers day'         WHERE id=11;
+UPDATE timeline SET erank_kw='4th of july'         WHERE id=12;
+UPDATE timeline SET erank_kw='back to school'      WHERE id=13;
+UPDATE timeline SET erank_kw='wedding gift'        WHERE id=14;
+UPDATE timeline SET erank_kw='football'            WHERE id=15;
+UPDATE timeline SET erank_kw='baptism'             WHERE id=16;
+UPDATE timeline SET erank_kw='fall decor'          WHERE id=17;
+UPDATE timeline SET erank_kw='halloween'           WHERE id=18;
+UPDATE timeline SET erank_kw='thanksgiving'        WHERE id=19;
+UPDATE timeline SET erank_kw='christmas nurse'     WHERE id=20;
+UPDATE timeline SET erank_kw='christmas ornament'  WHERE id=21;

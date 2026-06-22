@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Timeline chiến lược — DAKUHO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  input:focus { outline: none; border-color: #F1641E; box-shadow: 0 0 0 3px rgba(241,100,30,.12); }
+  .spinner { border:3px solid #f3f4f6; border-top:3px solid #F1641E; border-radius:50%; width:22px; height:22px; animation:spin .8s linear infinite; display:inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* Gantt */
+  #chart { min-width: 1080px; position: relative; }
+  .months { display:flex; margin-left:224px; border-bottom:1px solid #e5e7eb; }
+  .month { font-size:11px; color:#9ca3af; text-align:center; border-left:1px solid #eef0f2; padding:4px 0; }
+  .grow { position:relative; }
+  .grow .gl { position:absolute; top:0; bottom:0; width:1px; background:#f1f3f5; }
+  .row { display:flex; align-items:stretch; min-height:46px; border-bottom:1px solid #f3f4f6; }
+  .row:hover { background:#fafafa; }
+  .lab { width:224px; flex:0 0 224px; padding:7px 10px 7px 0; font-size:12.5px; line-height:1.25; cursor:pointer; display:flex; flex-direction:column; justify-content:center; }
+  .lab small { color:#9ca3af; font-size:10.5px; display:block; margin-top:2px; }
+  .lab:hover { color:#F1641E; }
+  .trk { position:relative; flex:1; }
+  .seg { position:absolute; top:50%; transform:translateY(-50%); height:20px; border-radius:5px; cursor:pointer; }
+  .seg.sell { opacity:.30; }
+  .tdl { position:absolute; top:-4px; bottom:0; width:2px; background:#ef4444; z-index:5; }
+  .tdl::after { content:"HÔM NAY"; position:absolute; top:-15px; left:50%; transform:translateX(-50%); background:#ef4444; color:#fff; font-size:9px; font-weight:700; padding:1px 5px; border-radius:3px; white-space:nowrap; }
+  #tip { position:fixed; display:none; background:#111827; color:#fff; border-radius:8px; padding:10px 12px; font-size:12px; max-width:300px; z-index:60; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+  #tip b { color:#fbbf24; }
+</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <header class="bg-white border-b border-gray-100 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 hover:opacity-80 transition">
+        <div class="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center">
+          <span class="text-sm font-bold" style="color:#F1641E">AD</span>
+        </div>
+        <span class="font-semibold text-gray-800">Nguyễn Anh Đức</span>
+      </a>
+      <span class="text-sm text-gray-500">Timeline chiến lược · DAKUHO</span>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <div id="loginView" class="hidden max-w-sm mx-auto px-4 py-16">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-7">
+      <h1 class="text-xl font-bold text-gray-900 mb-1">🔒 Khu vực nội bộ</h1>
+      <p class="text-gray-500 text-sm mb-5">Timeline chiến lược shop Etsy — cần mật khẩu.</p>
+      <input type="password" id="pw" placeholder="Mật khẩu"
+        class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm mb-3" />
+      <button id="loginBtn" class="w-full text-white font-semibold rounded-xl px-4 py-3 text-sm" style="background:#F1641E">
+        Đăng nhập
+      </button>
+      <p id="loginErr" class="text-red-500 text-sm mt-3 hidden"></p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <main id="appView" class="hidden max-w-6xl mx-auto px-4 py-8">
+    <div class="mb-6 flex items-start justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Timeline chiến lược — các chủ đề trong năm</h1>
+        <p class="text-gray-500 text-sm mt-1">Lên hàng → Peak Sales · vạch đỏ = <b>hôm nay</b> (tự cập nhật) · bấm tên chủ đề để sửa chiến thuật.</p>
+        <p class="text-gray-400 text-xs mt-1" id="updated"></p>
+      </div>
+      <button id="logoutBtn" class="text-sm text-gray-500 border border-gray-200 rounded-lg px-3 py-1.5 hover:text-gray-800 hover:border-gray-400 whitespace-nowrap">Đăng xuất</button>
+    </div>
+
+    <div id="legend" class="flex flex-wrap gap-3 text-xs mb-4"></div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-6 overflow-x-auto">
+      <div id="chart">
+        <div class="months" id="months"></div>
+        <div id="rows" class="grow"></div>
+      </div>
+    </div>
+
+    <div class="mt-8">
+      <h2 class="text-xl font-bold text-gray-900">🧑‍💼 Ai làm shop nào theo tháng <span class="text-sm font-normal" style="color:#7c3aed">Idea</span> / <span class="text-sm font-normal" style="color:#db2777">Designer</span></h2>
+      <p class="text-gray-500 text-sm mb-3 mt-1">Bấm ô để tích chọn người phụ trách shop đó trong tháng (KPI tự chia theo năng lực).</p>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 overflow-x-auto">
+        <table id="assignTable" style="border-collapse:collapse;min-width:1700px;font-size:11px"></table>
+      </div>
+    </div>
+
+    <div class="mt-8">
+      <h2 class="text-xl font-bold text-gray-900">KPI Listing theo tháng</h2>
+      <p class="text-gray-500 text-sm mt-1 mb-3">Mỗi chủ đề = <b>target listing/shop</b> (sửa trong popup mỗi dịp), rải đều theo cửa sổ lên hàng. Mỗi shop có <b>Idea + Designer chính cố định</b>; bảng "theo người" cộng dồn tải của họ qua các shop.</p>
+      <div id="teamPanel" class="mb-3"></div>
+      <h3 class="font-semibold text-gray-800 mb-1">🗓️ Timeline tải listing theo shop (vạch đỏ = hôm nay · rê chuột xem số listing)</h3>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-6 overflow-x-auto">
+        <div id="kpiTimeline" style="min-width:1080px;position:relative"></div>
+      </div>
+      <h3 class="font-semibold text-gray-800 mb-1 mt-6">💡 Tải theo Idea (cộng dồn các shop phụ trách)</h3>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-2 overflow-x-auto"><div id="kpiTlIdea" style="min-width:1080px;position:relative"></div></div>
+      <h3 class="font-semibold text-gray-800 mb-1 mt-6">🎨 Tải theo Designer (cộng dồn các shop phụ trách)</h3>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-2 overflow-x-auto"><div id="kpiTlDesigner" style="min-width:1080px;position:relative"></div></div>
+      <p class="text-xs text-gray-400 mt-2">Màu ô: <span style="background:#fef9c3;padding:0 4px">≥100</span> <span style="background:#fed7aa;padding:0 4px">≥200</span> <span style="background:#fecaca;padding:0 4px">≥300 (quá tải)</span>. Bấm ô shop để xem chi tiết chủ đề.</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+      <h2 class="font-semibold text-gray-900 mb-3">📌 Hôm nay cần để ý</h2>
+      <div id="actions" class="space-y-2 text-sm"></div>
+    </div>
+
+    <div class="mt-8">
+      <h2 class="text-xl font-bold text-gray-900">Đường đua từng shop — lên hàng theo thứ tự</h2>
+      <p class="text-gray-500 text-sm mb-4 mt-1">Mỗi shop biết rõ ngách chủ đạo & ngày lên hàng các chủ đề trong năm.</p>
+      <div id="lanes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      <div class="mt-4 rounded-xl px-4 py-3 text-sm text-white" style="background:#3b1d5e">
+        <b>Quy tắc bất biến:</b> Mọi SKU mùa vụ phải LÊN HÀNG đúng cột "Lên hàng" — tức ≥ 2 tháng trước Peak Sales. Trễ mốc này → mất index từ khóa & tích review, bỏ lỡ cao điểm.
+      </div>
+    </div>
+
+  </main>
+
+  <div id="tip"></div>
+
+  <!-- EDIT MODAL -->
+  <div id="modal" class="hidden fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl p-6 max-h-[92vh] overflow-y-auto">
+      <h3 class="font-bold text-gray-900 mb-3" id="mTitle"></h3>
+      <div id="mChartWrap" class="mb-4">
+        <img id="mChart" alt="Biểu đồ tìm kiếm eRank" class="w-full rounded-lg border border-gray-200" />
+        <p class="text-xs text-gray-400 mt-1">📈 Xu hướng tìm kiếm trên Etsy (eRank · USA)</p>
+      </div>
+      <a id="mErank" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold mb-4 px-3 py-2 rounded-lg border" style="color:#1f7a5a;border-color:#1f7a5a">🔎 Mở tìm kiếm từ khóa này trên eRank →</a>
+      <div class="grid grid-cols-3 gap-3 mb-3">
+        <div><label class="text-xs text-gray-500">Lên hàng</label><input id="mLoad" type="date" class="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm"></div>
+        <div><label class="text-xs text-gray-500">Peak (dừng)</label><input id="mPeak" type="date" class="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm"></div>
+        <div><label class="text-xs text-gray-500">Hết mùa bán</label><input id="mEnd" type="date" class="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm"></div>
+      </div>
+      <div id="mCapKpi" class="mb-3 text-xs bg-violet-50 border border-violet-100 rounded-lg px-3 py-2 text-gray-700 leading-relaxed"></div>
+      <div class="mb-3"><label class="text-xs text-gray-500">KPI mặc định / shop <span class="text-gray-400">(chỉ dùng cho tháng CHƯA phân công người; tháng đã phân công lấy theo năng lực ở trên)</span></label>
+        <input id="mTarget" type="number" min="0" step="10" class="w-40 border border-gray-200 rounded-lg px-3 py-2 text-sm block"></div>
+      <div class="mb-3"><label class="text-xs text-gray-500">Tùy chỉnh riêng theo shop (để trống = dùng mặc định)</label>
+        <div id="mShopTargets" class="grid grid-cols-2 gap-2 mt-1"></div></div>
+      <label class="text-xs text-gray-500">Chiến thuật</label>
+      <textarea id="mTactic" rows="4" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm mb-4"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="mCancel" class="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600">Hủy</button>
+        <button id="mSave" class="px-4 py-2 text-sm rounded-lg text-white font-semibold" style="background:#F1641E">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+<!-- KE HOACH TUNG SHOP -->
+<div id="planModal" class="hidden fixed inset-0 bg-black/50 z-[75] items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-2xl p-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-3">
+      <h3 class="text-xl font-bold" id="pTitle"></h3>
+      <button id="pClose" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+    </div>
+    <p class="text-sm italic text-gray-500 mb-3" id="pNiche"></p>
+    <div id="pRole" class="text-sm bg-gray-50 rounded-lg px-3 py-2 mb-2 text-gray-700"></div>
+    <div id="pFocus" class="text-sm rounded-lg px-3 py-2 mb-4" style="background:#fff3ec;color:#9a3412"></div>
+    <h4 class="font-semibold text-gray-800 mb-2 text-sm">📅 Kế hoạch theo timeline</h4>
+    <div id="pSteps" class="space-y-2 text-sm"></div>
+  </div>
+</div>
+
+<!-- GAN NGUOI PHU TRACH SHOP -->
+<div id="assignModal" class="hidden fixed inset-0 bg-black/50 z-[80] items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-3 mb-1">
+      <h3 class="text-lg font-bold text-gray-900" id="aTitle"></h3>
+      <button id="aClose" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+    </div>
+    <p class="text-xs text-gray-500 mb-3">Tích chọn người phụ trách shop này tháng này. KPI listing tự chia theo năng lực (Idea 95 · DS 90), không cần nhập số.</p>
+    <div class="text-xs font-semibold mb-1" style="color:#7c3aed">Idea</div>
+    <div id="aIdeas" class="mb-3"></div>
+    <div class="text-xs font-semibold mb-1" style="color:#db2777">Designer</div>
+    <div id="aDes" class="mb-4"></div>
+    <div class="flex items-center gap-3">
+      <button id="aSave" class="px-4 py-1.5 rounded text-white text-xs font-semibold" style="background:#F1641E">Lưu phân công</button>
+      <span id="aMsg" class="text-xs text-gray-500"></span>
+    </div>
+  </div>
+</div>
+
+<!-- CHI TIET KPI O THANG -->
+<div id="kpiModal" class="hidden fixed inset-0 bg-black/50 z-[78] items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-3 mb-2">
+      <h3 class="text-lg font-bold text-gray-900" id="kTitle"></h3>
+      <button id="kClose" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">&times;</button>
+    </div>
+    <div id="kBody" class="text-sm"></div>
+  </div>
+</div>
+
+<!-- XEM ANH PHONG TO -->
+<div id="imgViewer" class="hidden fixed inset-0 bg-black/90 z-[80] items-center justify-center p-4 cursor-zoom-out">
+  <img id="imgViewerPic" class="max-w-[95vw] max-h-[92vh] object-contain rounded-lg shadow-2xl" />
+</div>
+
+<script>
+const SHOP_COLORS = {
+  "TheQuartzStoneShop":"#7c3aed","HandCraftedbyHelenn":"#16a34a","tranhuynhduc":"#0d9488",
+  "Herewehavepp":"#d97706","Macievision":"#2563eb","VnArtStoreBoutique":"#db2777",
+  "RunUpTo":"#ea580c","ThHGift":"#92400e"
+};
+
+const SHOP_LANES = [
+  { shop:"Macievision", niche:"Nurse: Medical/Surgical · Lab Tech · School Nurse · New Grad · Phlebotomy", items:[
+    {date:"07/12", label:"St. Patrick's Day"},{date:"07/01", label:"Nurses Week (T5)"},{date:"15/01", label:"Lab Week"},
+    {date:"21/01", label:"Graduation"},{date:"23/04", label:"Back to School (School Nurse)"},{date:"21/06", label:"Fall / Autumn / Halloween"},
+    {date:"07/08", label:"Thanksgiving"},{date:"03/09", label:"Christmas (Nurse)"} ]},
+  { shop:"VnArtStoreBoutique", niche:"Lab Week + Graduation + Teacher (đồ để bàn / non-apparel)", items:[
+    {date:"15/01", label:"Lab Week"},{date:"21/01", label:"Graduation (teacher)"},{date:"05/02", label:"Teacher Appreciation Week"},
+    {date:"23/04", label:"Back to School (teacher)"},{date:"07/08", label:"Thanksgiving · Christmas (teacher)"} ]},
+  { shop:"HandCraftedbyHelenn", niche:"Teacher · Kindergarten · Elementary · Preschool · Counselor · Retirement", items:[
+    {date:"04/11", label:"100th Day of School"},{date:"21/01", label:"Graduation / End Year"},{date:"05/02", label:"Teacher Appreciation Week"},
+    {date:"23/04", label:"Back to School"},{date:"07/08", label:"Thanksgiving · Christmas (Teacher)"} ]},
+  { shop:"tranhuynhduc", niche:"Home Décor · Suncatcher · Birth Flower · Garden Lover · Memorial · Sympathy", items:[
+    {date:"05/11", label:"Valentine"},{date:"05/02", label:"Mother's Day"},{date:"15/03", label:"Father's Day"},
+    {date:"21/06", label:"Fall / Autumn / Halloween"},{date:"07/08", label:"Thanksgiving"},{date:"03/09", label:"Christmas (Ornament)"} ]},
+  { shop:"TheQuartzStoneShop", niche:"Book (ngách chủ đạo cả năm) + Sport Q1 · Father's Day · 4/7 · các dịp lớn", note:"Book — ngách chủ đạo (cả năm)", items:[
+    {date:"20/12", label:"Sport Q1 (BB/VB/Baseball/Softball)"},{date:"15/03", label:"Father's Day"},{date:"01/04", label:"Summer / 4th of July"},
+    {date:"21/06", label:"Fall / Autumn / Halloween (theo Book tracker)"},
+    {date:"07/08", label:"Thanksgiving (theo Book tracker)"},{date:"03/09", label:"Christmas (Ornament — tất cả chủ đề)"} ]},
+  { shop:"ThHGift", niche:"Sport · Mother/Grandma's Garden · Birth Flower · Father's Day (shop MỚI)", items:[
+    {date:"20/12", label:"Sport Q1 (BB/VB/Baseball/Softball)"},{date:"05/02", label:"Mother's Day"},{date:"15/03", label:"Father's Day"},
+    {date:"05/06", label:"Sport Q3 (Football/Soccer)"},{date:"07/08", label:"Thanksgiving"},{date:"03/09", label:"Christmas (Ornament)"} ]},
+  { shop:"RunUpTo", niche:"DUY TRÌ best-seller (~$130K/năm) — không đẩy SKU mới", items:[
+    {date:"20/12", label:"Sport Q1 (hỗ trợ)"},{date:"05/02", label:"Mother's Day (hỗ trợ)"},{date:"15/03", label:"Father's Day (hỗ trợ)"},{date:"05/06", label:"Sport Q3 (hỗ trợ)"} ]},
+  { shop:"Herewehavepp", niche:"Couples · Wedding · Bride · Engagement · Keepsake · Godparents · First Christmas Married", items:[
+    {date:"05/11", label:"Valentine"},{date:"15/12", label:"Easter (Baby's First / Godparent)"},{date:"05/02", label:"Mother's Day"},
+    {date:"15/03", label:"Father's Day"},{date:"15/05", label:"Wedding Gift"},{date:"21/06", label:"Baptism (godparents)"},
+    {date:"07/08", label:"Thanksgiving"},{date:"03/09", label:"Christmas (Ornament)"} ]}
+];
+
+function renderLanes(){
+  const el = document.getElementById('lanes'); if(!el) return;
+  el.innerHTML = SHOP_LANES.map((s,i)=>{
+    const c = SHOP_COLORS[s.shop] || '#475569';
+    const note = s.note ? `<div class="font-semibold mb-1" style="color:${c}">● ${s.note}</div>` : '';
+    const items = s.items.map(it=>`<div class="flex gap-2"><span class="font-semibold text-gray-700 whitespace-nowrap">${it.date}</span><span class="text-gray-600">${it.label}</span></div>`).join('');
+    return `<div onclick="openPlan(${i})" class="rounded-xl overflow-hidden border border-gray-100 shadow-sm cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition">
+      <div class="px-4 py-3 text-white" style="background:${c}">
+        <div class="font-bold">${s.shop}</div>
+        <div class="text-xs italic mt-0.5" style="opacity:.92">${s.niche}</div>
+      </div>
+      <div class="bg-white px-4 py-3 text-sm space-y-1">${note}${items}
+        <div class="mt-2 pt-2 border-t border-gray-100 text-xs font-medium" style="color:${c}">📋 Bấm để xem kế hoạch chi tiết →</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+const AXIS0 = new Date("2026-01-01T00:00:00"), AXIS1 = new Date("2026-12-31T00:00:00");
+const SPAN = AXIS1 - AXIS0;
+// Trục RIÊNG cho Timeline chiến lược chính: giữ thêm T11–T12/2025 (lên hàng sớm). Các bảng KPI vẫn dùng AXIS (2026).
+const TL_AXIS0 = new Date("2025-11-01T00:00:00"), TL_AXIS1 = AXIS1;
+const TL_SPAN = TL_AXIS1 - TL_AXIS0;
+const LABEL_W = 224;
+const D = s => new Date(s + "T00:00:00");
+const pctOf = d => ((D(d) - TL_AXIS0) / TL_SPAN) * 100;
+const fmt = s => { const x = D(s); return x.getDate()+"/"+(x.getMonth()+1); };
+let THEMES = [];
+let TEAM = {};
+let KPI = null;
+let DES_CAP = 90; // KPI tối đa mỗi Designer/tháng — đọc từ app_config, CEO chỉnh được trên web
+const IDEAS = ["Uyên","Phương","Hà","Popai"];
+const DESIGNERS = ["Huyên","Trang","Nga","Chính","Duy","Ngọc"];
+const parseArr = s => { try { const v=JSON.parse(s); return Array.isArray(v)?v:[]; } catch { return []; } };
+const parseObj = s => { try { const v=JSON.parse(s); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; } catch { return {}; } };
+// Vai trò CHÍNH cố định mỗi shop (1 Idea, 1+ Designer). Một người có thể phụ trách nhiều shop.
+const SHOP_ROLES = {
+  "Macievision":        { idea:"Phương", designers:["Trang"] },
+  "VnArtStoreBoutique": { idea:"Hà",     designers:["Chính"] },
+  "HandCraftedbyHelenn":{ idea:"Uyên",   designers:["Huyên"] },
+  "tranhuynhduc":       { idea:"Uyên",   designers:["Huyên","Nga"] },
+  "TheQuartzStoneShop": { idea:"Phương", designers:["Trang"] },
+  "ThHGift":            { idea:"Hà",     designers:["Chính"] },
+  "Herewehavepp":       { idea:"Popai",  designers:["Duy"] }
+};
+
+const $ = id => document.getElementById(id);
+
+// ---- Auth ----
+async function tryLoad() {
+  const r = await fetch('/api/timeline-list');
+  if (r.status === 401) { $('loginView').classList.remove('hidden'); $('appView').classList.add('hidden'); return; }
+  const data = await r.json();
+  THEMES = data.themes || [];
+  try { const tr = await fetch('/api/team-list'); const td = await tr.json(); TEAM = {}; (td.team||[]).forEach(x=>{ TEAM[x.shop]=TEAM[x.shop]||{}; TEAM[x.shop][x.ym]={ideas:parseObj(x.ideas),designers:parseObj(x.designers)}; }); const dc=parseInt(td.config&&td.config.des_cap,10); if(!isNaN(dc)&&dc>0) DES_CAP=dc; } catch {}
+  $('loginView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  renderAll();
+}
+async function login() {
+  $('loginErr').classList.add('hidden');
+  const r = await fetch('/api/tl-login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ password: $('pw').value }) });
+  const d = await r.json();
+  if (d.success) { tryLoad(); }
+  else { $('loginErr').textContent = d.error || 'Sai mật khẩu'; $('loginErr').classList.remove('hidden'); }
+}
+$('loginBtn').addEventListener('click', login);
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+// ---- Render ----
+function shopsOf(t){ try { return JSON.parse(t.shops); } catch { return [String(t.shops)]; } }
+// Các dịp đang trong CỬA SỔ LÊN HÀNG (load → peak) trên 1 shop trong 1 tháng. Trả về object dịp.
+// Chỉ tính lúc ĐANG lên hàng — qua peak là dừng lên hàng (dù còn bán), nên KHÔNG hiện ở tháng sau peak.
+function themesOnShopMonth(shop, ym){
+  const p=ym.split('-'); const y=+p[0], mo=+p[1];
+  const ms=new Date(y,mo-1,1), me=new Date(y,mo,1);
+  const out=[];
+  THEMES.forEach(t=>{ if(!shopsOf(t).includes(shop)) return;
+    const L=D(t.load_date), E=D(t.peak_date);
+    if(L<me && E>=ms) out.push(t);
+  });
+  return out;
+}
+// Chuỗi mốc thời gian 1 dịp: lên hàng → peak → bán đến.
+function themeWindow(t){ return 'lên ' + fmt(t.load_date) + ' → peak ' + fmt(t.peak_date) + (t.sell_end ? (' → bán đến ' + fmt(t.sell_end)) : ''); }
+
+async function saveDesCap(){
+  const el=$('desCapInput'); const v=Math.max(1,Math.min(100000,parseInt(el&&el.value,10)||DES_CAP));
+  DES_CAP=v;
+  let okMsg='✓ Đã lưu KPI max = '+v+' (áp cho lần phân/cân tiếp theo)';
+  try{ const r=await fetch('/api/config-set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'des_cap',value:v})}); const d=await r.json().catch(()=>({})); if(!(r.ok&&d.success)) okMsg='⚠ Lưu lỗi: '+(d.error||r.status); }
+  catch(e){ okMsg='⚠ Không gọi được API: '+(e&&e.message||e); }
+  renderKPI();
+  const m=$('desCapMsg'); if(m) m.textContent=okMsg;
+}
+async function applyCapAllMonths(){
+  if(!confirm('Áp KPI max = '+DES_CAP+' cho TẤT CẢ tháng đã phân?\n\nMỗi Designer sẽ được cân lại = '+DES_CAP+'/tháng (chia đều các shop họ làm). Lưu ý: các chia tay "trường hợp đặc biệt" của Idea sẽ bị đưa về chia đều.')) return;
+  const shops=SHOP_LANES.map(s=>s.shop);
+  const splitN=(tot,arr)=>{ const o={}; const k=arr.length; if(k&&tot>0){ const b=Math.floor(tot/k), r=tot%k; arr.forEach((n,i)=>o[n]=b+(i<r?1:0)); } return o; };
+  const months=new Set();
+  Object.keys(TEAM).forEach(sh=>{ if(shops.includes(sh)) Object.keys(TEAM[sh]||{}).forEach(ym=>months.add(ym)); });
+  const m=$('desCapMsg'); if(m) m.textContent='Đang áp cho tất cả tháng...';
+  let ok=true, cnt=0;
+  for(const ym of months){
+    const dShops={}, ideaNamesByShop={};
+    shops.forEach(sh=>{ const t=TEAM[sh]&&TEAM[sh][ym]; if(!t) return;
+      Object.keys(t.designers||{}).forEach(n=>{(dShops[n]=dShops[n]||[]).push(sh);});
+      const inames=Object.keys(t.ideas||{}); const role=SHOP_ROLES[sh]||{};
+      ideaNamesByShop[sh]= inames.length?inames:((role.idea&&role.idea!=='—')?[role.idea]:[]);
+    });
+    const desByShop={}; shops.forEach(sh=>desByShop[sh]={});
+    Object.keys(dShops).forEach(n=>{ const sp=splitN(DES_CAP,dShops[n]); for(const sh in sp) if(sp[sh]>0) desByShop[sh][n]=sp[sh]; });
+    for(const sh of shops){
+      const t=TEAM[sh]&&TEAM[sh][ym]; if(!t) continue;
+      const des=desByShop[sh]||{}; const dsum=Object.values(des).reduce((a,b)=>a+b,0);
+      const ide=splitN(dsum, ideaNamesByShop[sh]||[]);
+      TEAM[sh][ym]={ideas:ide,designers:des};
+      try{ const r=await fetch('/api/team-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shop:sh,ym,ideas:ide,designers:des})}); const d=await r.json().catch(()=>({})); if(!(r.ok&&d.success)) ok=false; }
+      catch(e){ ok=false; }
+      cnt++;
+    }
+  }
+  renderKPI();
+  const mm=$('desCapMsg'); if(mm) mm.textContent = ok ? ('✓ Đã áp KPI max = '+DES_CAP+' cho '+months.size+' tháng ('+cnt+' ô).') : '⚠ Có lỗi khi lưu một số ô — thử lại.';
+}
+function renderAll() {
+  // legend
+  const used = [...new Set(THEMES.flatMap(shopsOf))];
+  $('legend').innerHTML = used.map(s =>
+    `<span class="inline-flex items-center gap-1.5"><i style="width:11px;height:11px;border-radius:3px;background:${SHOP_COLORS[s]||'#64748b'};display:inline-block"></i>${s}</span>`
+  ).join('') + `<span class="ml-auto text-gray-400">Đậm = Lên hàng · Nhạt = Mùa bán/Peak</span>`;
+
+  // months (trục timeline chính = TL_AXIS, có thêm T11–T12/2025)
+  let months = [], cur = new Date(TL_AXIS0);
+  while (cur <= TL_AXIS1) {
+    const next = new Date(cur.getFullYear(), cur.getMonth()+1, 1);
+    const w = ((Math.min(next, TL_AXIS1) - cur) / TL_SPAN) * 100;
+    months.push({ label:`T${cur.getMonth()+1}${cur.getMonth()===0||cur.getFullYear()!==2026?"'"+String(cur.getFullYear()).slice(2):""}`, w, startPct: ((cur-TL_AXIS0)/TL_SPAN)*100 });
+    cur = next;
+  }
+  $('months').innerHTML = months.map(m => `<div class="month" style="width:${m.w}%">${m.label}</div>`).join('');
+
+  // rows
+  const rows = $('rows'); rows.innerHTML = '';
+  THEMES.forEach(t => {
+    const shops = shopsOf(t);
+    const c = SHOP_COLORS[shops[0]] || '#64748b';
+    const l = Math.max(pctOf(t.load_date),0), p = Math.min(pctOf(t.peak_date),100), e = Math.min(pctOf(t.sell_end),100);
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML =
+      `<div class="lab" data-id="${t.id}"><b>${t.ten}</b><br><small>${shops.join(', ')} · peak eRank ${t.erank||'-'}</small></div>
+       <div class="trk">
+         ${months.map(m=>`<div class="gl" style="left:${m.startPct}%"></div>`).join('')}
+         <div class="seg" style="left:${l}%;width:${Math.max(p-l,0.5)}%;background:${c}"></div>
+         <div class="seg sell" style="left:${p}%;width:${Math.max(e-p,0.5)}%;background:${c}"></div>
+       </div>`;
+    const tipHtml = `<b>${t.ten}</b><br>Lên hàng ${fmt(t.load_date)} → Peak ${fmt(t.peak_date)}<br>Bán đến ~${fmt(t.sell_end)} (eRank ${t.erank||'-'})<br>Shop: ${shops.join(', ')}<br><br>${t.tactic||''}`;
+    row.querySelectorAll('.seg').forEach(seg => {
+      seg.addEventListener('mousemove', ev => { const tip=$('tip'); tip.style.display='block'; tip.innerHTML=tipHtml; tip.style.left=Math.min(ev.clientX+14, innerWidth-310)+'px'; tip.style.top=(ev.clientY+14)+'px'; });
+      seg.addEventListener('mouseleave', ()=> $('tip').style.display='none');
+      seg.addEventListener('click', ()=> openEdit(t.id));
+    });
+    row.querySelector('.lab').addEventListener('click', ()=> openEdit(t.id));
+    rows.appendChild(row);
+  });
+
+  // today line
+  const old = rows.querySelector('.tdl'); if (old) old.remove();
+  const today = new Date();
+  if (today >= TL_AXIS0 && today <= TL_AXIS1) {
+    const trackW = rows.clientWidth - LABEL_W;
+    const line = document.createElement('div'); line.className = 'tdl';
+    line.style.left = (LABEL_W + ((today - TL_AXIS0)/TL_SPAN) * trackW) + 'px';
+    rows.appendChild(line);
+  }
+
+  // action panel
+  const DAY = 86400000, soonW = 21*DAY;
+  const open=[], soon=[], sell=[];
+  THEMES.forEach(t => {
+    const L=D(t.load_date), P=D(t.peak_date), E=D(t.sell_end);
+    if (today>=L && today<P) open.push(t);
+    else if (today<L && (L-today)<=soonW) soon.push(t);
+    if (today>=P && today<=E) sell.push(t);
+  });
+  const item = (t,cls,txt) => `<div class="flex gap-2 items-start py-1.5 border-b border-gray-50">
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${cls}">${txt}</span>
+      <div><b>${t.ten}</b> — <span class="text-gray-500">${shopsOf(t).join(', ')}</span><div class="text-gray-400 text-xs mt-0.5">${t.tactic||''}</div></div></div>`;
+  $('actions').innerHTML =
+    (open.map(t=>item(t,'#16a34a','ĐANG MỞ')).join('') +
+     soon.map(t=>item(t,'#d97706','SẮP MỞ ≤3 tuần')).join('') +
+     sell.map(t=>item(t,'#2563eb','ĐANG BÁN/PEAK')).join('')) ||
+    '<div class="text-gray-400">Không có chủ đề nào trong cửa sổ hành động lúc này.</div>';
+
+  $('updated').textContent = 'Dữ liệu D1 · cập nhật tức thì khi đổi chiến thuật.';
+  renderLanes();
+  renderKPI();
+}
+
+// ---- KPI Listing theo tháng ----
+function buildKPI(){
+  const DAYMS = 86400000;
+  const months=[]; let cur=new Date(AXIS0);
+  while(cur<=AXIS1){ months.push(new Date(cur)); cur=new Date(cur.getFullYear(),cur.getMonth()+1,1); }
+  const mk = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const shopMonth={}, detail={};
+  THEMES.forEach(t=>{
+    const L=D(t.load_date), P=D(t.peak_date);
+    const def = (t.target_listings!=null ? Number(t.target_listings) : 200);
+    const st = t.shop_targets ? parseObj(t.shop_targets) : {};
+    const span = Math.max(1,(P-L)/DAYMS);
+    shopsOf(t).forEach(sh=>{
+      const tgt = (st[sh]!=null && st[sh]!=='') ? Number(st[sh]) : def;
+      months.forEach(ms=>{
+        const mEnd=new Date(ms.getFullYear(),ms.getMonth()+1,1);
+        const os=Math.max(L,ms), oe=Math.min(P,mEnd);
+        const od=(oe-os)/DAYMS;
+        if(od>0){ const cnt=tgt*od/span; const key=mk(ms);
+          shopMonth[sh]=shopMonth[sh]||{}; shopMonth[sh][key]=(shopMonth[sh][key]||0)+cnt;
+          detail[sh]=detail[sh]||{}; detail[sh][key]=detail[sh][key]||[]; detail[sh][key].push({ten:t.ten,cnt});
+        }
+      });
+    });
+  });
+  return {months, mk, shopMonth, detail};
+}
+
+function renderKPI(){
+  KPI = buildKPI();
+  const {months,mk,shopMonth} = KPI;
+  // Đồng bộ nguồn: tháng nào đã phân công cụ thể (team_month) thì số listing của shop = tổng Designer phân vào (= tổng Idea), KHÔNG dùng số demand từ dịp nữa → bảng theo shop khớp đúng bảng Idea/Designer.
+  Object.keys(TEAM||{}).forEach(sh=>{
+    Object.keys(TEAM[sh]||{}).forEach(key=>{
+      const sv=TEAM[sh][key]; if(!sv) return;
+      const sum=o=>o?Object.values(o).reduce((a,b)=>a+Number(b||0),0):0;
+      const tot=Math.round(sum(sv.designers)||sum(sv.ideas));
+      // Shop có dòng phân công (kể cả TRỐNG) = nguồn chuẩn → set luôn (trống = 0, KHÔNG dồn demand cho người chính).
+      shopMonth[sh]=shopMonth[sh]||{}; shopMonth[sh][key]=tot;
+    });
+  });
+  const order = SHOP_LANES.map(s=>s.shop).filter(sh=>shopMonth[sh]);
+  const lbl = d => 'T'+(d.getMonth()+1)+(d.getMonth()===0||d.getFullYear()!==2026?("'"+String(d.getFullYear()).slice(2)):'');
+  const th = (txt,extra)=>`<th style="padding:5px 6px;border:1px solid #eef0f2;background:#f8fafc;${extra||''}">${txt}</th>`;
+  const heat = v => v>=300?'#fecaca':v>=200?'#fed7aa':v>=100?'#fef9c3':(v>0?'#f0fdf4':'');
+  const headRow = first => '<thead><tr>'+th(first,'text-align:left;position:sticky;left:0;z-index:1')+months.map(m=>th(lbl(m))).join('')+th('Tổng','background:#f1f5f9')+'</tr></thead>';
+
+  $('teamPanel').innerHTML =
+    '<div class="flex flex-wrap items-center gap-2 mb-2 text-sm bg-pink-50 border border-pink-100 rounded-lg px-3 py-2">'
+    + '<span class="font-semibold" style="color:#db2777">🎯 KPI tối đa / Designer / tháng:</span>'
+    + '<input id="desCapInput" type="number" min="1" max="100000" value="'+DES_CAP+'" style="width:80px;border:1px solid #f9a8d4;border-radius:6px;padding:3px 6px;font-weight:700;text-align:center">'
+    + '<button onclick="saveDesCap()" class="px-3 py-1 rounded text-white text-xs font-semibold" style="background:#db2777">Lưu KPI max</button>'
+    + '<button onclick="applyCapAllMonths()" class="px-3 py-1 rounded text-xs font-semibold" style="background:#fce7f3;color:#be185d;border:1px solid #f9a8d4">Áp cho tất cả tháng đã phân</button>'
+    + '<span id="desCapMsg" class="text-xs text-gray-500"></span>'
+    + '<span class="text-xs text-gray-400 ml-auto">Đổi số này → áp cho lần phân/cân tiếp theo. Để áp ngay cho 1 tháng: mở 1 ô shop tháng đó rồi bấm "Lưu &amp; tính".</span>'
+    + '</div>'
+    + '<div class="text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2">Mỗi shop có người <b>phụ trách chính</b> (mặc định dồn việc cho họ). <b>Bấm ô tháng</b> để phân listing cho NHIỀU người cùng làm shop đó (số khác nhau). Bảng "theo người" cộng dồn tải thực của mỗi người qua tất cả shop. Chưa giao shop: Idea <b>Lam</b>, Designer <b>Ngọc</b>.</div>';
+
+  // Phân bổ người cho 1 ô: dùng dữ liệu đã lưu, nếu chưa có thì dồn cho người CHÍNH
+  const effAlloc=(sh,key,v)=>{
+    const role=SHOP_ROLES[sh]||{idea:null,designers:[]};
+    const sv=TEAM[sh]&&TEAM[sh][key];
+    let designers={}, inames=[];
+    if(sv){
+      // Có dòng phân công (kể cả TRỐNG) → dùng ĐÚNG, không dồn mặc định cho người chính.
+      designers=Object.assign({}, sv.designers||{});
+      inames=Object.keys(sv.ideas||{});
+    } else {
+      // Chưa có dòng nào cho shop-tháng này → dồn demand cho người CHÍNH (chế độ kế hoạch).
+      const nd=(role.designers||[]).length||1; (role.designers||[]).forEach(d=> designers[d]=v/nd);
+      if(role.idea) inames=[role.idea];
+    }
+    if(!inames.length && role.idea && role.idea!=='—') inames=[role.idea];
+    const dsum=Object.values(designers).reduce((a,b)=>a+Number(b||0),0);
+    const ideas={};
+    // TRƯỜNG HỢP ĐẶC BIỆT: nếu số Idea đã lưu CÓ TỔNG = tổng Designer → GIỮ NGUYÊN (cho phép chia tay không đều).
+    const savedI = sv && sv.ideas ? sv.ideas : null;
+    const savedSum = savedI ? Object.values(savedI).reduce((a,b)=>a+Number(b||0),0) : 0;
+    if(savedI && savedSum>0 && savedSum===dsum){
+      Object.keys(savedI).forEach(n=>{ const x=Math.round(Number(savedI[n])||0); if(x>0) ideas[n]=x; });
+    } else if(inames.length && dsum>0){
+      // Mặc định: Idea = tổng Designer chia ĐỀU cho các Idea phụ trách (bỏ qua số idea cũ lưu sai).
+      const k=inames.length, b=Math.floor(dsum/k), r=dsum%k; inames.forEach((n,i)=>ideas[n]=b+(i<r?1:0));
+    }
+    return {ideas,designers};
+  };
+
+  // ===== Bảng theo SHOP =====
+  const colTot={}; let body='';
+  order.forEach(sh=>{
+    const c=SHOP_COLORS[sh]||'#475569'; const role=SHOP_ROLES[sh]||{idea:'—',designers:[]}; let rowTot=0;
+    const tds=months.map(m=>{
+      const key=mk(m); const v=Math.round(shopMonth[sh][key]||0); rowTot+=v; colTot[key]=(colTot[key]||0)+v;
+      if(!v) return '<td style="padding:4px 6px;border:1px solid #f1f3f5;text-align:center;color:#cbd5e1">·</td>';
+      const al=effAlloc(sh,key,v); const iN=Object.keys(al.ideas);
+      const lab = iN.length? (iN[0]+(iN.length>1?(' +'+(iN.length-1)):'')) : (role.idea||'—');
+      const tip = 'Idea: '+iN.map(n=>n+' '+Math.round(al.ideas[n])).join(', ');
+      return `<td onclick="openKPIDetail('${sh}','${key}')" title="${tip}" style="padding:4px 6px;border:1px solid #f1f3f5;text-align:center;cursor:pointer;background:${heat(v)}"><div style="font-weight:700">${v}</div><div style="font-size:9px;color:#6b7280">${lab}</div></td>`;
+    }).join('');
+    body+=`<tr><td style="text-align:left;padding:5px 7px;border:1px solid #f1f3f5;position:sticky;left:0;background:#fff;font-weight:600;color:${c}">${sh}<div style="font-size:9px;color:#9ca3af;font-weight:400">Chính: I ${role.idea} · D ${role.designers.join('+')}</div></td>${tds}<td style="padding:5px 7px;border:1px solid #eef0f2;text-align:center;font-weight:700;background:#f8fafc">${rowTot}</td></tr>`;
+  });
+  const footTds=months.map(m=>`<td style="padding:5px 6px;border:1px solid #eef0f2;text-align:center;font-weight:700;background:#f1f5f9">${colTot[mk(m)]||0}</td>`).join('');
+  const grand=Object.values(colTot).reduce((a,b)=>a+b,0);
+  body+=`<tr><td style="text-align:left;padding:5px 7px;border:1px solid #eef0f2;position:sticky;left:0;background:#f1f5f9;font-weight:700">Tổng/tháng</td>${footTds}<td style="padding:5px 7px;border:1px solid #eef0f2;text-align:center;font-weight:800;background:#e2e8f0">${grand}</td></tr>`;
+  { const _kt=$('kpiTable'); if(_kt) _kt.innerHTML = headRow('Shop')+'<tbody>'+body+'</tbody>'; }
+
+  // ===== Tải theo NGƯỜI (cộng dồn phân bổ thực qua các shop) =====
+  const ideaMonth={}, desMonth={}, ideaDet={}, desDet={};
+  order.forEach(sh=>{
+    months.forEach(m=>{ const key=mk(m); const v=Math.round(shopMonth[sh][key]||0); if(!v) return;
+      const al=effAlloc(sh,key,v);
+      Object.keys(al.ideas).forEach(n=>{ ideaMonth[n]=ideaMonth[n]||{}; ideaMonth[n][key]=(ideaMonth[n][key]||0)+al.ideas[n]; ideaDet[n]=ideaDet[n]||{}; (ideaDet[n][key]=ideaDet[n][key]||[]).push({label:sh,cnt:al.ideas[n]}); });
+      Object.keys(al.designers).forEach(n=>{ desMonth[n]=desMonth[n]||{}; desMonth[n][key]=(desMonth[n][key]||0)+al.designers[n]; desDet[n]=desDet[n]||{}; (desDet[n][key]=desDet[n][key]||[]).push({label:sh,cnt:al.designers[n]}); });
+    });
+  });
+  function personTable(elId, dataMap, namesOrder){
+    let b='';
+    namesOrder.filter(n=>dataMap[n]).forEach(n=>{
+      let rt=0;
+      const tds=months.map(m=>{ const key=mk(m); const v=Math.round(dataMap[n][key]||0); rt+=v;
+        if(!v) return '<td style="padding:4px 6px;border:1px solid #f1f3f5;text-align:center;color:#cbd5e1">·</td>';
+        return `<td style="padding:4px 6px;border:1px solid #f1f3f5;text-align:center;font-weight:700;background:${heat(v)}">${v}</td>`;
+      }).join('');
+      b+=`<tr><td style="text-align:left;padding:5px 7px;border:1px solid #f1f3f5;position:sticky;left:0;background:#fff;font-weight:600">${n}</td>${tds}<td style="padding:5px 7px;border:1px solid #eef0f2;text-align:center;font-weight:700;background:#f8fafc">${rt}</td></tr>`;
+    });
+    const _e=$(elId); if(_e) _e.innerHTML = headRow('Người')+'<tbody>'+(b||'<tr><td colspan="20" style="padding:8px;color:#9ca3af">Chưa có phân bổ</td></tr>')+'</tbody>';
+  }
+  personTable('kpiIdeaTable', ideaMonth, IDEAS);
+  personTable('kpiDesTable', desMonth, DESIGNERS);
+  renderKpiTimeline(months, mk, shopMonth, KPI.detail, order);
+  renderPersonTimeline('kpiTlIdea', IDEAS.filter(n=>ideaMonth[n]), ideaMonth, ideaDet, '#7c3aed', months, mk);
+  renderPersonTimeline('kpiTlDesigner', DESIGNERS.filter(n=>desMonth[n]), desMonth, desDet, '#db2777', months, mk);
+  renderAssignTable(months, mk);
+}
+
+function renderAssignTable(months, mk){
+  const el=$('assignTable'); if(!el) return;
+  months = months.filter(m=>m.getFullYear()===2026);
+  const today=new Date(); const cur=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
+  const lbl=d=>'T'+(d.getMonth()+1)+(d.getMonth()===0||d.getFullYear()!==2026?("'"+String(d.getFullYear()).slice(2)):'');
+  const th=(t,hl)=>`<th style="padding:5px 8px;border:1px solid #eef0f2;background:${hl?'#fee2e2':'#f8fafc'};white-space:nowrap;position:sticky;top:0">${t}${hl?' • HÔM NAY':''}</th>`;
+  let head='<thead><tr>'+th('Shop',false)+months.map(m=>th(lbl(m), mk(m)===cur)).join('')+'</tr></thead>';
+  let body='';
+  SHOP_LANES.map(s=>s.shop).forEach(sh=>{
+    const c=SHOP_COLORS[sh]||'#475569';
+    const tds=months.map(m=>{
+      const ym=mk(m); const tm=(TEAM[sh]&&TEAM[sh][ym])||null;
+      const ideas=tm?Object.keys(tm.ideas||{}):[]; const des=tm?Object.keys(tm.designers||{}):[];
+      const hl = ym===cur ? 'background:#fef2f2;' : '';
+      if(!ideas.length && !des.length) return `<td onclick="openAssign('${sh}','${ym}')" title="Bấm để chọn/gán người" style="padding:5px 8px;border:1px solid #f1f3f5;text-align:center;color:#cbd5e1;cursor:pointer;${hl}">+ gán</td>`;
+      return `<td onclick="openAssign('${sh}','${ym}')" title="Bấm để chọn/gán người" style="padding:5px 8px;border:1px solid #f1f3f5;cursor:pointer;${hl}"><div style="color:#7c3aed;font-weight:600">${ideas.join(', ')||'—'}</div><div style="color:#db2777">${des.join(', ')||'—'}</div></td>`;
+    }).join('');
+    body+=`<tr><td style="padding:5px 8px;border:1px solid #eef0f2;position:sticky;left:0;background:#fff;font-weight:700;color:${c};white-space:nowrap">${sh}</td>${tds}</tr>`;
+  });
+  el.innerHTML=head+'<tbody>'+body+'</tbody>';
+}
+
+let ASSIGN_SH=null, ASSIGN_YM=null;
+function openAssign(sh, ym){
+  ASSIGN_SH=sh; ASSIGN_YM=ym;
+  const tm=(TEAM[sh]&&TEAM[sh][ym])||{ideas:{},designers:{}};
+  const iSel=Object.keys(tm.ideas||{}), dSel=Object.keys(tm.designers||{});
+  const p=ym.split('-');
+  $('aTitle').textContent = sh+' · T'+parseInt(p[1],10)+'/'+p[0].slice(2);
+  const chk=(n,cls,on)=>`<label style="display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:13px;cursor:pointer"><input type="checkbox" class="${cls}" value="${n}" ${on?'checked':''}>${n}</label>`;
+  $('aIdeas').innerHTML = IDEAS.map(n=>chk(n,'ai',iSel.includes(n))).join('');
+  $('aDes').innerHTML = DESIGNERS.map(n=>chk(n,'ad',dSel.includes(n))).join('');
+  $('aMsg').textContent='';
+  const m=$('assignModal'); m.classList.remove('hidden'); m.classList.add('flex');
+}
+async function saveAssign(){
+  const sh=ASSIGN_SH, ym=ASSIGN_YM;
+  const iSel=[...document.querySelectorAll('#aIdeas .ai:checked')].map(e=>e.value);
+  const dSel=[...document.querySelectorAll('#aDes .ad:checked')].map(e=>e.value);
+  const shops=SHOP_LANES.map(s=>s.shop);
+  const asg={};
+  shops.forEach(s=>{ const tm=TEAM[s]&&TEAM[s][ym]; asg[s]={i: tm?Object.keys(tm.ideas||{}):[], d: tm?Object.keys(tm.designers||{}):[]}; });
+  asg[sh]={i:iSel, d:dSel};
+  const iShops={}, dShops={};
+  shops.forEach(s=>{ asg[s].i.forEach(n=>{(iShops[n]=iShops[n]||[]).push(s);}); asg[s].d.forEach(n=>{(dShops[n]=dShops[n]||[]).push(s);}); });
+  const splitCap=(cap,arr)=>{const k=arr.length,b=Math.floor(cap/k),r=cap%k,o={};arr.forEach((s,i)=>o[s]=b+(i<r?1:0));return o;};
+  const per={}; shops.forEach(s=>per[s]={ideas:{},designers:{}});
+  // QUY TẮC KPI: Designer đẩy MAX = DES_CAP (chia đều các shop họ làm). Idea = CỘNG DỒN Designer ghép cặp:
+  // mỗi shop L = tổng Designer phân vào shop đó, rồi chia đều L cho các Idea của shop đó.
+  Object.keys(dShops).forEach(n=>{const sp=splitCap(DES_CAP,dShops[n]);for(const s in sp)if(sp[s]>0)per[s].designers[n]=sp[s];});
+  shops.forEach(s=>{
+    const L=Object.values(per[s].designers).reduce((a,b)=>a+Number(b||0),0);
+    const ids=asg[s].i;
+    if(L>0 && ids.length){ const sp=splitCap(L,ids); for(const n in sp)if(sp[n]>0)per[s].ideas[n]=sp[n]; }
+  });
+  $('aMsg').textContent='Đang lưu...';
+  try{
+    for(const s of shops){
+      const ia=per[s].ideas, da=per[s].designers;
+      TEAM[s]=TEAM[s]||{};
+      if(Object.keys(ia).length||Object.keys(da).length) TEAM[s][ym]={ideas:ia,designers:da}; else delete TEAM[s][ym];
+      await fetch('/api/team-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shop:s,ym,ideas:ia,designers:da})});
+    }
+  }catch(e){ $('aMsg').textContent='Lỗi lưu: '+(e&&e.message||e); return; }
+  const m=$('assignModal'); m.classList.add('hidden'); m.classList.remove('flex');
+  renderKPI();
+}
+$('aClose').addEventListener('click',()=>{const m=$('assignModal');m.classList.add('hidden');m.classList.remove('flex');});
+$('assignModal').addEventListener('click',e=>{if(e.target.id==='assignModal'){e.currentTarget.classList.add('hidden');e.currentTarget.classList.remove('flex');}});
+$('aSave').addEventListener('click', saveAssign);
+
+function renderKpiTimeline(months, mk, shopMonth, detail, order){
+  const el=$('kpiTimeline'); if(!el) return;
+  const pct=d=>((d-AXIS0)/SPAN)*100;
+  const heat=v=>v>=300?'#fecaca':v>=200?'#fed7aa':v>=100?'#fef9c3':(v>0?'#dcfce7':'transparent');
+  const lbl=d=>'T'+(d.getMonth()+1)+(d.getMonth()===0||d.getFullYear()!==2026?("'"+String(d.getFullYear()).slice(2)):'');
+  const TC=64;
+  let mh='<div class="months"><div style="flex:1;display:flex">'+months.map(m=>{ const nx=new Date(m.getFullYear(),m.getMonth()+1,1); const w=((Math.min(nx,AXIS1)-m)/SPAN)*100; return `<div class="month" style="width:${w}%">${lbl(m)}</div>`; }).join('')+`</div><div style="flex:0 0 ${TC}px;text-align:center;font-size:11px;color:#6b7280;border-left:1px solid #e5e7eb">Tổng</div></div>`;
+  let rows='<div class="grow" id="kpiTlRows" style="position:relative">';
+  const colTotM={};
+  order.forEach(sh=>{
+    const c=SHOP_COLORS[sh]||'#475569'; const role=SHOP_ROLES[sh]||{idea:'—',designers:[]};
+    let tot=0, segs='';
+    months.forEach(m=>{ const key=mk(m); const v=Math.round((shopMonth[sh]&&shopMonth[sh][key])||0); tot+=v; colTotM[key]=(colTotM[key]||0)+v; const nx=new Date(m.getFullYear(),m.getMonth()+1,1);
+      const l=pct(m), w=pct(Math.min(nx,AXIS1))-l;
+      segs+=`<div class="kc" data-sh="${sh}" data-k="${key}" style="position:absolute;left:${l}%;width:${w}%;top:5px;bottom:5px;background:${heat(v)};border-right:1px solid #f1f3f5;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#374151;cursor:${v?'pointer':'default'}">${v||''}</div>`;
+    });
+    rows+=`<div class="row"><div class="lab"><b style="color:${c}">${sh}</b><br><small>I ${role.idea} · D ${(role.designers||[]).join('+')}</small></div><div class="trk">${segs}</div><div style="flex:0 0 ${TC}px;display:flex;align-items:center;justify-content:center;font-weight:800;background:#f8fafc;border-left:1px solid #eef0f2">${tot}</div></div>`;
+  });
+  let fseg='', grand=0;
+  months.forEach(m=>{ const key=mk(m); const v=Math.round(colTotM[key]||0); grand+=v; const nx=new Date(m.getFullYear(),m.getMonth()+1,1); const l=pct(m), w=pct(Math.min(nx,AXIS1))-l;
+    fseg+=`<div style="position:absolute;left:${l}%;width:${w}%;top:5px;bottom:5px;background:#eef2f7;border-right:1px solid #e5e7eb;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#334155">${v||''}</div>`;
+  });
+  rows+=`<div class="row" style="background:#f8fafc"><div class="lab"><b>Tổng/tháng</b></div><div class="trk">${fseg}</div><div style="flex:0 0 ${TC}px;display:flex;align-items:center;justify-content:center;font-weight:800;background:#e2e8f0">${grand}</div></div>`;
+  rows+='</div>';
+  el.innerHTML = mh+rows;
+  const today=new Date();
+  if(today>=AXIS0 && today<=AXIS1){
+    const rowsEl=document.getElementById('kpiTlRows'); const trackW=rowsEl.clientWidth-LABEL_W-TC;
+    const line=document.createElement('div'); line.className='tdl'; line.style.left=(LABEL_W+((today-AXIS0)/SPAN)*trackW)+'px'; rowsEl.appendChild(line);
+  }
+  el.querySelectorAll('.kc').forEach(cell=>{
+    const sh=cell.dataset.sh, key=cell.dataset.k; const v=Math.round((shopMonth[sh]&&shopMonth[sh][key])||0); if(!v) return;
+    const det=(detail[sh]&&detail[sh][key])||[];
+    const ths=themesOnShopMonth(sh,key);
+    const html=`<b>${sh} · T${parseInt(key.split('-')[1],10)}/${key.split('-')[0].slice(2)}</b><br>Cần lên: <b>${v}</b> listing`+(ths.length?('<br>'+ths.map(t=>`• ${t.ten} <span style="color:#9ca3af">(${themeWindow(t)})</span>`).join('<br>')):'');
+    cell.addEventListener('mousemove',e=>{ const t=$('tip'); t.style.display='block'; t.innerHTML=html; t.style.left=Math.min(e.clientX+14, innerWidth-300)+'px'; t.style.top=(e.clientY+14)+'px'; });
+    cell.addEventListener('mouseleave',()=>$('tip').style.display='none');
+    cell.addEventListener('click',()=>openKPIDetail(sh,key));
+  });
+}
+
+function renderPersonTimeline(elId, names, dataMap, detailMap, accent, months, mk){
+  const el=$(elId); if(!el) return;
+  const pct=d=>((d-AXIS0)/SPAN)*100;
+  const heat=v=>v>=300?'#fecaca':v>=200?'#fed7aa':v>=100?'#fef9c3':(v>0?'#dcfce7':'transparent');
+  const lbl=d=>'T'+(d.getMonth()+1)+(d.getMonth()===0||d.getFullYear()!==2026?("'"+String(d.getFullYear()).slice(2)):'');
+  const TC=64;
+  let mh='<div class="months"><div style="flex:1;display:flex">'+months.map(m=>{const nx=new Date(m.getFullYear(),m.getMonth()+1,1);const w=((Math.min(nx,AXIS1)-m)/SPAN)*100;return `<div class="month" style="width:${w}%">${lbl(m)}</div>`;}).join('')+`</div><div style="flex:0 0 ${TC}px;text-align:center;font-size:11px;color:#6b7280;border-left:1px solid #e5e7eb">Tổng</div></div>`;
+  const rid=elId+'Rows';
+  let rows='<div class="grow" id="'+rid+'" style="position:relative">';
+  const colTotM={};
+  names.forEach(n=>{
+    let tot=0, segs='';
+    months.forEach(m=>{ const key=mk(m); const v=Math.round((dataMap[n]&&dataMap[n][key])||0); tot+=v; colTotM[key]=(colTotM[key]||0)+v; const nx=new Date(m.getFullYear(),m.getMonth()+1,1); const l=pct(m), w=pct(Math.min(nx,AXIS1))-l;
+      segs+=`<div class="kc2" data-n="${n}" data-k="${key}" style="position:absolute;left:${l}%;width:${w}%;top:5px;bottom:5px;background:${heat(v)};border-right:1px solid #f1f3f5;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#374151">${v||''}</div>`;
+    });
+    rows+=`<div class="row"><div class="lab"><b style="color:${accent}">${n}</b></div><div class="trk">${segs}</div><div style="flex:0 0 ${TC}px;display:flex;align-items:center;justify-content:center;font-weight:800;background:#f8fafc;border-left:1px solid #eef0f2">${tot}</div></div>`;
+  });
+  let fseg='', grand=0;
+  months.forEach(m=>{ const key=mk(m); const v=Math.round(colTotM[key]||0); grand+=v; const nx=new Date(m.getFullYear(),m.getMonth()+1,1); const l=pct(m), w=pct(Math.min(nx,AXIS1))-l;
+    fseg+=`<div style="position:absolute;left:${l}%;width:${w}%;top:5px;bottom:5px;background:#eef2f7;border-right:1px solid #e5e7eb;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#334155">${v||''}</div>`;
+  });
+  rows+=`<div class="row" style="background:#f8fafc"><div class="lab"><b>Tổng/tháng</b></div><div class="trk">${fseg}</div><div style="flex:0 0 ${TC}px;display:flex;align-items:center;justify-content:center;font-weight:800;background:#e2e8f0">${grand}</div></div>`;
+  rows+='</div>';
+  el.innerHTML=mh+rows;
+  const today=new Date();
+  if(today>=AXIS0&&today<=AXIS1){ const r=document.getElementById(rid); const tw=r.clientWidth-LABEL_W-TC; const line=document.createElement('div'); line.className='tdl'; line.style.left=(LABEL_W+((today-AXIS0)/SPAN)*tw)+'px'; r.appendChild(line); }
+  el.querySelectorAll('.kc2').forEach(cell=>{
+    const n=cell.dataset.n, key=cell.dataset.k; const v=Math.round((dataMap[n]&&dataMap[n][key])||0); if(!v) return;
+    const det=(detailMap[n]&&detailMap[n][key])||[];
+    const html=`<b>${n} · T${parseInt(key.split('-')[1],10)}/${key.split('-')[0].slice(2)}</b><br>Tổng: <b>${v}</b> listing<br>`+det.map(d=>{
+      const themes=themesOnShopMonth(d.label, key);
+      const tstr = themes.map(t=>`<br>&nbsp;&nbsp;<span style="color:#9ca3af">↳ ${t.ten} <span style="color:#6b7280">(${themeWindow(t)})</span></span>`).join('');
+      return `• ${d.label}: ${Math.round(d.cnt)}${tstr}`;
+    }).join('<br>');
+    cell.addEventListener('mousemove',e=>{const t=$('tip');t.style.display='block';t.innerHTML=html;t.style.left=Math.min(e.clientX+14,innerWidth-300)+'px';t.style.top=(e.clientY+14)+'px';});
+    cell.addEventListener('mouseleave',()=>$('tip').style.display='none');
+  });
+}
+
+let KCELL_IDEAS=[]; let KCELL_MANUAL=false; let KCELL_IVALS={};
+function toggleKManual(){
+  KCELL_MANUAL=!KCELL_MANUAL;
+  const btn=$('kManualBtn');
+  document.querySelectorAll('#kBody .ka-idea').forEach(e=>{
+    if(KCELL_MANUAL){ e.readOnly=false; e.tabIndex=0; e.style.background='#fff'; e.style.color='#7c3aed'; e.style.border='1px solid #c4b5fd'; }
+    else { e.readOnly=true; e.tabIndex=-1; e.style.background='#f8fafc'; e.style.color='#6b7280'; e.style.border='1px solid #eef0f2'; }
+  });
+  if(btn) btn.textContent = KCELL_MANUAL ? '↩︎ Quay lại chia đều tự động' : '✏️ Trường hợp đặc biệt: nhập tay Idea';
+  if(!KCELL_MANUAL) updKSum(); // về tự động → tính lại chia đều
+}
+function openKPIDetail(sh, key){
+  const det=(KPI.detail[sh]&&KPI.detail[sh][key])||[];
+  const role=SHOP_ROLES[sh]||{idea:'—',designers:[]};
+  const demand=Math.round(det.reduce((a,b)=>a+b.cnt,0));
+  const sv=(TEAM[sh]&&TEAM[sh][key])||{ideas:{},designers:{}};
+  const savedI=sv.ideas?Object.keys(sv.ideas):[];
+  const savedD=sv.designers?Object.keys(sv.designers):[];
+  // Idea phụ trách cell này = idea đã lưu, hoặc idea chính của shop
+  KCELL_IDEAS = savedI.length ? savedI : (role.idea && role.idea!=='—' ? [role.idea] : []);
+  // Designer = đã lưu (đã đẩy max ở bảng phân công); nếu chưa có thì dồn demand cho DS chính (tạm)
+  let dVal={};
+  if(savedD.length){ dVal=sv.designers; }
+  else { const nd=(role.designers||[]).length||1; (role.designers||[]).forEach(d=> dVal[d]=Math.round(demand/nd)); }
+  // Giá trị Idea ban đầu + nhận diện "trường hợp đặc biệt" (đã lưu số lệch nhưng tổng = tổng Designer)
+  const dsum0=Object.values(dVal).reduce((a,b)=>a+Number(b||0),0);
+  const savedSum0=savedI.length?Object.values(sv.ideas).reduce((a,b)=>a+Number(b||0),0):0;
+  KCELL_IVALS={};
+  const eqSplit=()=>{ const k=KCELL_IDEAS.length; if(k&&dsum0>0){ const b=Math.floor(dsum0/k), r=dsum0%k; KCELL_IDEAS.forEach((n,i)=>KCELL_IVALS[n]=b+(i<r?1:0)); } };
+  if(savedI.length && savedSum0>0 && savedSum0===dsum0){
+    savedI.forEach(n=>KCELL_IVALS[n]=Math.round(Number(sv.ideas[n])||0));
+    // nếu các số không bằng nhau → đang ở chế độ đặc biệt
+    const vals=Object.values(KCELL_IVALS); const allEq=vals.every(x=>x===vals[0]);
+    KCELL_MANUAL = !allEq;
+  } else { eqSplit(); KCELL_MANUAL=false; }
+  const parts=key.split('-');
+  $('kTitle').textContent = sh+' · T'+parseInt(parts[1],10)+"/"+parts[0].slice(2);
+  const inpD=(n,val)=>`<label style="display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:12px"><span style="min-width:50px">${n}</span><input type="number" min="0" max="${DES_CAP}" class="ka-des" data-name="${n}" value="${Math.round(val||0)}" style="width:56px;border:1px solid #e5e7eb;border-radius:6px;padding:2px 4px"></label>`;
+  const inpI=(n)=>{ const v=KCELL_IVALS[n]||0; const ro=!KCELL_MANUAL;
+    const st = ro ? 'background:#f8fafc;color:#6b7280;border:1px solid #eef0f2' : 'background:#fff;color:#7c3aed;border:1px solid #c4b5fd';
+    return `<label style="display:inline-flex;align-items:center;gap:4px;margin:3px 10px 3px 0;font-size:12px"><span style="min-width:50px">${n}</span><input type="number" min="0" class="ka-idea" data-name="${n}" value="${v}" ${ro?'readonly tabindex="-1"':''} style="width:56px;border-radius:6px;padding:2px 4px;${st}"></label>`; };
+  $('kBody').innerHTML =
+    det.map(d=>`<div class="flex justify-between border-b border-gray-50 py-1"><span class="text-gray-700">${d.ten}</span><b>${Math.round(d.cnt)}</b></div>`).join('')
+    + `<div class="flex justify-between py-1 text-gray-500 text-sm"><span>Nhu cầu dịp (eRank)</span><span>${demand}</span></div>`
+    + `<div class="flex justify-between py-1 mt-1 font-bold" style="color:#db2777"><span>🎯 KPI shop = tổng Designer</span><span id="kTarget">0</span></div>`
+    + `<div class="mt-1 text-xs text-gray-500"><b>Designer đẩy MAX ${DES_CAP}.</b> Idea mặc định = tổng Designer ÷ số Idea phụ trách (chia đều).</div>`
+    + `<div class="mt-2"><div class="text-xs mb-1" style="color:#db2777;font-weight:600">Designer (nhập, tối đa ${DES_CAP}/người)</div>${DESIGNERS.map(n=>inpD(n,dVal[n])).join('')}</div>`
+    + `<div class="mt-2"><div class="text-xs mb-1 flex items-center gap-2" style="color:#7c3aed;font-weight:600"><span>Idea</span><button id="kManualBtn" type="button" onclick="toggleKManual()" class="font-normal" style="font-size:11px;padding:1px 8px;border-radius:6px;border:1px solid #ddd6fe;color:#7c3aed;background:#faf5ff;cursor:pointer"></button></div>${IDEAS.map(n=>inpI(n)).join('')}</div>`
+    + `<div class="mt-3 flex items-center gap-3"><button onclick="saveCellTeam('${sh}','${key}')" class="px-4 py-1.5 rounded text-white text-xs font-semibold" style="background:#F1641E">Lưu &amp; tính</button><span id="kSum" class="text-xs text-gray-500"></span></div>`;
+  if($('kManualBtn')) $('kManualBtn').textContent = KCELL_MANUAL ? '↩︎ Quay lại chia đều tự động' : '✏️ Trường hợp đặc biệt: nhập tay Idea';
+  updKSum();
+  document.querySelectorAll('#kBody .ka-des').forEach(i=> i.addEventListener('input', updKSum));
+  document.querySelectorAll('#kBody .ka-idea').forEach(i=> i.addEventListener('input', updKSum));
+  const mm=$('kpiModal'); mm.classList.remove('hidden'); mm.classList.add('flex');
+}
+function updKSum(){
+  const dsum=[...document.querySelectorAll('#kBody .ka-des')].reduce((a,e)=>a+(parseInt(e.value,10)||0),0);
+  let isum;
+  if(KCELL_MANUAL){
+    // Đặc biệt: giữ số Idea Sếp nhập tay, chỉ cộng tổng để kiểm tra.
+    isum=[...document.querySelectorAll('#kBody .ka-idea')].reduce((a,e)=>a+(parseInt(e.value,10)||0),0);
+  } else {
+    // Mặc định: chia ĐỀU tổng Designer cho các Idea phụ trách.
+    const names=KCELL_IDEAS||[]; const k=names.length; const alloc={};
+    if(k>0){ const b=Math.floor(dsum/k), r=dsum%k; names.forEach((n,i)=>alloc[n]=b+(i<r?1:0)); }
+    document.querySelectorAll('#kBody .ka-idea').forEach(e=>{ e.value=alloc[e.dataset.name]||0; });
+    isum=Object.values(alloc).reduce((a,b)=>a+b,0);
+  }
+  const tg=$('kTarget'); if(tg) tg.textContent=dsum;
+  const el=$('kSum'); if(el){
+    const warn = (KCELL_MANUAL && isum!==dsum) ? ` <span style="color:#dc2626;font-weight:700">⚠ Idea (${isum}) ≠ Designer (${dsum}) — sửa cho khớp!</span>` : '';
+    el.innerHTML='KPI shop = <b>'+dsum+'</b> · Idea = <b>'+isum+'</b>'+warn;
+  }
+}
+async function saveCellTeam(sh,key){
+  // Shop đang sửa = "ghim". Designer nhập tay ở đây được giữ nguyên; phần còn lại (90 - số đó)
+  // của mỗi Designer tự chia đều cho các shop KHÁC họ làm trong tháng → mỗi Designer luôn = 90/tháng.
+  const pin={};
+  document.querySelectorAll('#kBody .ka-des').forEach(e=>{ const v=Math.max(0,parseInt(e.value,10)||0); if(v>0) pin[e.dataset.name]=v; });
+  // Số Idea hiển thị ở ô đang sửa (thường = chia đều; đặc biệt = nhập tay). Tổng phải = tổng Designer ô này.
+  const editedIdeas={};
+  document.querySelectorAll('#kBody .ka-idea').forEach(e=>{ const v=Math.max(0,parseInt(e.value,10)||0); if(v>0) editedIdeas[e.dataset.name]=v; });
+  const pinDsum=Object.values(pin).reduce((a,b)=>a+Number(b||0),0);
+  const editedIsum=Object.values(editedIdeas).reduce((a,b)=>a+b,0);
+  if(KCELL_MANUAL && editedIsum!==pinDsum){ alert('Trường hợp đặc biệt: tổng Idea ('+editedIsum+') phải BẰNG tổng Designer ('+pinDsum+'). Sửa lại cho khớp rồi Lưu.'); return; }
+  const shops=SHOP_LANES.map(s=>s.shop);
+  const desByShop={};
+  shops.forEach(s=>{ if(s===sh){ desByShop[s]=Object.assign({},pin); } else { const t=TEAM[s]&&TEAM[s][key]; desByShop[s]=t?Object.assign({},t.designers||{}):{}; } });
+  const dShops={};
+  shops.forEach(s=>{ Object.keys(desByShop[s]).forEach(n=>{ (dShops[n]=dShops[n]||[]).push(s); }); });
+  // Các Designer bị ảnh hưởng = đang ghim ở shop này HOẶC trước đó từng ở shop này (để xử lý cả khi gỡ bỏ).
+  const prevHere = (TEAM[sh]&&TEAM[sh][key]) ? Object.keys(TEAM[sh][key].designers||{}) : [];
+  const affected = new Set([...Object.keys(pin), ...prevHere]);
+  affected.forEach(n=>{
+    const others=(dShops[n]||[]).filter(s=>s!==sh);
+    const rem=Math.max(0, DES_CAP-(pin[n]||0));
+    if(others.length){ const b=Math.floor(rem/others.length), r=rem%others.length; others.forEach((s,i)=> desByShop[s][n]=b+(i<r?1:0)); }
+  });
+  const ideaNamesOf=s=>{ const t=TEAM[s]&&TEAM[s][key]; const saved=t?Object.keys(t.ideas||{}):[]; if(saved.length) return saved; const role=SHOP_ROLES[s]||{}; return (role.idea&&role.idea!=='—')?[role.idea]:[]; };
+  const splitN=(tot,arr)=>{ const o={}; const k=arr.length; if(k&&tot>0){ const b=Math.floor(tot/k), r=tot%k; arr.forEach((n,i)=>o[n]=b+(i<r?1:0)); } return o; };
+  if($('kSum')) $('kSum').textContent='Đang lưu & cân lại cả tháng...';
+  let ok=true, msg='';
+  for(const s of shops){
+    const des={}; Object.keys(desByShop[s]).forEach(n=>{ const v=Math.round(desByShop[s][n]||0); if(v>0) des[n]=v; });
+    const dsum=Object.values(des).reduce((a,b)=>a+b,0);
+    // Shop đang sửa: dùng đúng số Idea hiển thị (giữ chia tay đặc biệt); shop khác: chia đều tự động.
+    const ide = (s===sh) ? Object.assign({}, editedIdeas) : splitN(dsum, ideaNamesOf(s));
+    TEAM[s]=TEAM[s]||{};
+    if(Object.keys(des).length||Object.keys(ide).length) TEAM[s][key]={ideas:ide,designers:des}; else delete TEAM[s][key];
+    try{ const r=await fetch('/api/team-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shop:s,ym:key,ideas:ide,designers:des})}); const d=await r.json().catch(()=>({})); if(!(r.ok&&d.success)){ ok=false; msg='Lỗi lưu '+s+' (mã '+r.status+')'; } }
+    catch(e){ ok=false; msg='Không gọi được API ('+s+'): '+(e&&e.message||e); }
+  }
+  renderKPI(); openKPIDetail(sh,key);
+  if(ok){ const b=$('kBody'); if(b){ const n=document.createElement('div'); n.textContent='✓ Đã lưu & cân lại cả tháng (mỗi Designer = '+DES_CAP+')'; n.style.cssText='color:#16a34a;font-weight:600;font-size:12px;margin-top:8px'; b.appendChild(n);} }
+  else alert(msg||'Lưu thất bại');
+}
+$('kClose').addEventListener('click',()=>{const mm=$('kpiModal');mm.classList.add('hidden');mm.classList.remove('flex');});
+$('kpiModal').addEventListener('click',e=>{if(e.target.id==='kpiModal'){e.currentTarget.classList.add('hidden');e.currentTarget.classList.remove('flex');}});
+
+// ---- Kế hoạch từng shop ----
+const SHOP_PLAN = {
+  "Macievision": {
+    role:"Shop ngành Y tế (Nurse/Lab) + Graduation. DT 2026 ~47K, đỉnh Q2 (T3–T5).",
+    focus:"Giữ chắc Lab Week + Nurse (mã bán chạy thật dù eRank vol thấp). Lấp mùa nửa cuối năm bằng Halloween + Christmas (Nurse).",
+    extra:{
+      "Nurses Week (T5)":{note:"Mã thật bán tốt — đẩy mạnh.",kw:"nurses week"},
+      "Lab Week":{note:"⭐ Trụ doanh thu shop. Bảo vệ & nhân biến thể.",kw:"lab week"},
+      "Graduation":{kw:"graduation stole"},
+      "Back to School (School Nurse)":{note:"Ngách nhỏ thêm — vài listing."},
+      "Fall / Autumn / Halloween":{note:"Vũ khí lấp mùa H2.",kw:"halloween headpiece"},
+      "Christmas (Nurse)":{kw:"christmas nurse"} }
+  },
+  "VnArtStoreBoutique": {
+    role:"Teacher/Lab non-apparel (đồ để bàn). DT 2026 ~55K, đỉnh T3.",
+    focus:"Bám Lab Week + Graduation + Teacher. Mở nửa cuối năm qua cụm Christmas (teacher).",
+    extra:{
+      "Lab Week":{note:"Trụ chính cùng Macievision.",kw:"lab week"},
+      "Graduation (teacher)":{kw:"graduation"},
+      "Teacher Appreciation Week":{kw:"teacher appreciation"},
+      "Back to School (teacher)":{kw:"back to school"},
+      "Thanksgiving · Christmas (teacher)":{note:"Lên hàng sớm cho quà giáo viên Noel."} }
+  },
+  "HandCraftedbyHelenn": {
+    role:"Quà giáo viên + tốt nghiệp + nghỉ hưu. DT 2026 ~87K, đỉnh T4.",
+    focus:"Trụ Graduation + Teacher trong Q2. Lấp H2 bằng Christmas (Teacher).",
+    extra:{
+      "100th Day of School":{note:"Niche nhỏ, vài listing đón sóng."},
+      "Graduation / End Year":{note:"Trụ chính của shop.",kw:"graduation stole"},
+      "Teacher Appreciation Week":{kw:"teacher appreciation"},
+      "Back to School":{kw:"back to school"},
+      "Thanksgiving · Christmas (Teacher)":{note:"Cụm quà giáo viên dịp Noel."} }
+  },
+  "tranhuynhduc": {
+    role:"Trang trí nhà + Suncatcher + Birth Flower + Memorial. DT 2026 ~113K, đỉnh T4.",
+    focus:"⚠️ Rủi ro: 1 SKU (Grandma's Garden Suncatcher) gánh ~35% DT → NHÂN 5–10 biến thể. Chủ lực H2: Fall + Halloween (mới nhận chính) + Christmas Ornament.",
+    extra:{
+      "Mother's Day":{note:"Suncatcher / Birth Flower bán mạnh.",kw:"mothers day"},
+      "Fall / Autumn / Halloween":{note:"Shop triển khai CHÍNH. halloween headpiece (KD18) + fall wreath (KD56).",kw:"halloween"},
+      "Christmas (Ornament)":{kw:"christmas ornament"} }
+  },
+  "TheQuartzStoneShop": {
+    role:"Flagship đa ngách (thực tế không chỉ Book). DT 2026 ~95K, đỉnh T4.",
+    focus:"Book làm nền cả năm. Nửa cuối năm đánh mạnh Fall + Halloween + Christmas. (250th/4-July 2026 đã trễ.)",
+    extra:{
+      "Sport Q1 (BB/VB/Baseball/Softball)":{kw:"baseball"},
+      "Father's Day":{kw:"fathers day"},
+      "Summer / 4th of July":{note:"⚠️ 250th 2026 đã TRỄ (cửa sổ đóng 01/06)."},
+      "Fall / Autumn / Halloween (theo Book tracker)":{kw:"halloween"},
+      "Christmas (Ornament — tất cả chủ đề)":{kw:"christmas ornament"} }
+  },
+  "ThHGift": {
+    role:"Shop thứ 8, MỚI — xây theo mô hình RunUpTo (quà gỗ cá nhân hóa ~$19).",
+    focus:"⚠️ Đã lỡ các mốc đầu 2026. Khởi động thực tế: Sport Q3 (NGAY) → Thanksgiving → Christmas. Copy SKU thắng của RunUpTo; RunUpTo HT mồi traffic.",
+    extra:{
+      "Sport Q1 (BB/VB/Baseball/Softball)":{note:"2026 đã lỡ — để 2027."},
+      "Mother's Day":{note:"2026 đã lỡ."},
+      "Father's Day":{note:"2026 đã lỡ."},
+      "Sport Q3 (Football/Soccer)":{note:"🟢 ĐIỂM KHỞI ĐỘNG — copy Football/Soccer Dad block của RunUpTo.",kw:"football"},
+      "Thanksgiving":{note:"Bàn đạp ra mắt H2."},
+      "Christmas (Ornament)":{kw:"christmas ornament"} }
+  },
+  "RunUpTo": {
+    role:"Két sắt số 1 (~170K chỉ trong H1 2026, vượt xa con số $130K cũ).",
+    focus:"ĐÓNG BĂNG SKU mới (bắt buộc). Vai trò 'máy phát traffic' — HT mồi cho ThHGift ở Sport. Giữ vững best-seller.",
+    extra:{
+      "Mother's Day (hỗ trợ)":{note:"Birth Month Flower 'First Mom Now Grandma' — mã chủ lực."},
+      "Sport Q3 (hỗ trợ)":{note:"HT mồi traffic cho ThHGift."} }
+  },
+  "Herewehavepp": {
+    role:"Ngách cưới/đôi. DT 2026 ~23K (nhỏ nhất) — nhiều dư địa tăng trưởng.",
+    focus:"🔴 Phao nửa cuối năm = Wedding Gift (cửa sổ đóng 15/07 — GẤP). Bám Wedding + Baptism + Christmas.",
+    extra:{
+      "Wedding Gift":{note:"🔴 GẤP — cửa sổ đóng 15/07. Phao H2 của shop.",kw:"wedding gift"},
+      "Baptism (godparents)":{kw:"baptism"},
+      "Christmas (Ornament)":{kw:"christmas ornament"} }
+  }
+};
+
+function openPlan(i){
+  const s = SHOP_LANES[i]; if(!s) return;
+  const c = SHOP_COLORS[s.shop] || '#475569';
+  const p = SHOP_PLAN[s.shop] || {extra:{}};
+  document.getElementById('pTitle').textContent = s.shop;
+  document.getElementById('pTitle').style.color = c;
+  document.getElementById('pNiche').textContent = s.niche;
+  document.getElementById('pRole').innerHTML = '<b>Vai trò:</b> ' + (p.role || '—');
+  document.getElementById('pFocus').innerHTML = '🎯 <b>Trọng tâm 2026:</b> ' + (p.focus || '—');
+  document.getElementById('pSteps').innerHTML = s.items.map(it=>{
+    const ex = (p.extra && p.extra[it.label]) || {};
+    const note = ex.note ? `<div class="text-gray-600 mt-0.5">${ex.note}</div>` : '';
+    const kw = ex.kw ? `<a href="https://members.erank.com/keyword-tool?keyword=${encodeURIComponent(ex.kw)}&country=USA&source=etsy" target="_blank" rel="noopener" class="inline-block mt-1 text-xs font-medium" style="color:#1f7a5a">🔎 ${ex.kw} →</a>` : '';
+    return `<div class="border-l-4 pl-3 py-1" style="border-color:${c}">
+      <div><span class="font-semibold text-gray-800">${it.date}</span> · <span class="text-gray-700">${it.label}</span></div>${note}${kw}</div>`;
+  }).join('');
+  const m = document.getElementById('planModal'); m.classList.remove('hidden'); m.classList.add('flex');
+}
+document.getElementById('pClose').addEventListener('click', ()=>{ const m=document.getElementById('planModal'); m.classList.add('hidden'); m.classList.remove('flex'); });
+document.getElementById('planModal').addEventListener('click', e=>{ if(e.target.id==='planModal'){ e.currentTarget.classList.add('hidden'); e.currentTarget.classList.remove('flex'); } });
+
+// ---- Edit modal ----
+let editId = null;
+// KPI 1 dịp theo NĂNG LỰC: mỗi shop-tháng có capacity = tổng Designer trong team_month;
+// chia capacity đó cho các dịp đang chạy trên shop theo tỉ trọng (số ngày dịp phủ tháng = cnt trong KPI.detail).
+function themeCapKpi(t){
+  const per={}; let total=0, hasCap=false;
+  if(typeof KPI==='undefined' || !KPI || !KPI.months) return {per,total,hasCap};
+  const sum=o=>o?Object.values(o).reduce((a,b)=>a+Number(b||0),0):0;
+  const capOf=(s,key)=>{ const sv=TEAM[s]&&TEAM[s][key]; if(!sv) return 0; return Math.round(sum(sv.designers)||sum(sv.ideas)); };
+  const det=KPI.detail||{};
+  shopsOf(t).forEach(s=>{
+    let k=0;
+    KPI.months.forEach(m=>{
+      const key=KPI.mk(m); const list=(det[s]&&det[s][key])||[]; if(!list.length) return;
+      const dTot=list.reduce((a,x)=>a+x.cnt,0); if(dTot<=0) return;
+      const mine=list.filter(x=>x.ten===t.ten).reduce((a,x)=>a+x.cnt,0); if(mine<=0) return;
+      const cap=capOf(s,key); if(cap>0) hasCap=true;
+      k += cap*mine/dTot;
+    });
+    per[s]=Math.round(k); total+=per[s];
+  });
+  return {per,total,hasCap};
+}
+function openEdit(id){
+  const t = THEMES.find(x=>x.id===id); if(!t) return;
+  editId = id;
+  $('mTitle').textContent = '✏️ ' + t.ten;
+  if (t.img) { $('mChart').src = '/chien-luoc/bieu-do/' + t.img; $('mChartWrap').style.display=''; }
+  else { $('mChartWrap').style.display='none'; }
+  $('mErank').href = 'https://members.erank.com/keyword-tool?keyword=' + encodeURIComponent(t.erank_kw || t.ten) + '&country=USA&source=etsy';
+  $('mLoad').value = t.load_date; $('mPeak').value = t.peak_date; $('mEnd').value = t.sell_end;
+  $('mTarget').value = (t.target_listings != null ? t.target_listings : 200);
+  const _def = (t.target_listings != null ? t.target_listings : 200);
+  const _st = t.shop_targets ? parseObj(t.shop_targets) : {};
+  const cap = themeCapKpi(t);
+  $('mCapKpi').innerHTML = cap.hasCap
+    ? `📊 <b>KPI theo năng lực hiện tại</b> (Designer 90 · tính từ bảng "Ai làm shop nào theo tháng"):<br>`
+      + shopsOf(t).map(sh=>`${sh}: <b>${cap.per[sh]||0}</b>`).join(' · ')
+      + ` <br>→ <b>Tổng dịp ~${cap.total} listing</b>`
+    : `📊 <b>KPI theo năng lực:</b> <span class="text-amber-600">các tháng của dịp này chưa được phân công người ở bảng "Ai làm shop nào theo tháng" → 0 listing. Hãy gán Designer cho shop trong các tháng đó.</span>`;
+  $('mShopTargets').innerHTML = shopsOf(t).map(sh=>{
+    const v = (_st[sh]!=null && _st[sh]!=='') ? _st[sh] : '';
+    const ph = (cap.hasCap && cap.per[sh]>0) ? cap.per[sh] : _def;
+    return `<label class="text-xs flex items-center gap-1"><span class="text-gray-500" style="min-width:96px">${sh}</span><input type="number" min="0" class="mst w-20 border border-gray-200 rounded px-2 py-1" data-shop="${sh}" value="${v}" placeholder="${ph}"></label>`;
+  }).join('');
+  $('mTactic').value = t.tactic || '';
+  $('modal').classList.remove('hidden');
+}
+$('mCancel').addEventListener('click', ()=> $('modal').classList.add('hidden'));
+$('mSave').addEventListener('click', async ()=>{
+  const stObj={}; document.querySelectorAll('#mShopTargets .mst').forEach(e=>{ const val=String(e.value).trim(); if(val!==''){ const n=parseInt(val,10); if(!isNaN(n)&&n>=0) stObj[e.dataset.shop]=n; } });
+  const body = { id: editId, load_date: $('mLoad').value, peak_date: $('mPeak').value, sell_end: $('mEnd').value, tactic: $('mTactic').value, target_listings: parseInt($('mTarget').value,10), shop_targets: stObj };
+  const r = await fetch('/api/timeline-update', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (d.success) { $('modal').classList.add('hidden'); tryLoad(); }
+  else alert(d.error || 'Lỗi lưu');
+});
+
+$('logoutBtn').addEventListener('click', async ()=>{
+  await fetch('/api/tl-logout', { method:'POST' });
+  location.reload();
+});
+
+// Phóng to ảnh biểu đồ khi bấm
+$('mChart').style.cursor = 'zoom-in';
+$('mChart').addEventListener('click', ()=>{
+  if (!$('mChart').src) return;
+  $('imgViewerPic').src = $('mChart').src;
+  $('imgViewer').classList.remove('hidden'); $('imgViewer').classList.add('flex');
+});
+$('imgViewer').addEventListener('click', ()=>{
+  $('imgViewer').classList.add('hidden'); $('imgViewer').classList.remove('flex');
+});
+
+tryLoad();
+</script>
+</body>
+</html>

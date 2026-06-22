@@ -24,6 +24,12 @@ export async function onRequest(ctx) {
     return new Response('Not Found', { status: 404 });
   }
 
+  // dakuho.anhducceo.com (trang gốc) → phục vụ THẲNG Timeline tại địa chỉ gốc
+  // (rewrite nội bộ, KHÔNG redirect → URL giữ nguyên dakuho.anhducceo.com)
+  if (url.hostname === 'dakuho.anhducceo.com' && (url.pathname === '/' || url.pathname === '')) {
+    return ctx.next(new Request(new URL('/chien-luoc/', url), ctx.request));
+  }
+
   // Hot path: không phải /oem* thì bỏ qua middleware ngay
   if (!OEM_PATH_RE.test(url.pathname)) {
     return ctx.next();

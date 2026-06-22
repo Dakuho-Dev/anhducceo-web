@@ -1,0 +1,23 @@
+-- Thêm cột img (tên file ảnh biểu đồ eRank) + gán cho từng chủ đề.
+ALTER TABLE timeline ADD COLUMN img TEXT;
+UPDATE timeline SET img='100th-day-of-school.png'  WHERE id=1;
+UPDATE timeline SET img='valentine.png'            WHERE id=2;
+UPDATE timeline SET img='patricks-day.png'         WHERE id=3;
+UPDATE timeline SET img='easter.png'               WHERE id=4;
+UPDATE timeline SET img='baseball.png'             WHERE id=5;
+UPDATE timeline SET img='nurses-week.png'          WHERE id=6;
+UPDATE timeline SET img='lab-week.png'             WHERE id=7;
+UPDATE timeline SET img='graduation.png'           WHERE id=8;
+UPDATE timeline SET img='mothers-day.png'          WHERE id=9;
+UPDATE timeline SET img='teacher-appreciation.png' WHERE id=10;
+UPDATE timeline SET img='fathers-day.png'          WHERE id=11;
+UPDATE timeline SET img='4th-of-july.png'          WHERE id=12;
+UPDATE timeline SET img='back-to-school.png'       WHERE id=13;
+UPDATE timeline SET img='wedding.png'              WHERE id=14;
+UPDATE timeline SET img='football.png'             WHERE id=15;
+UPDATE timeline SET img='baptism.png'              WHERE id=16;
+UPDATE timeline SET img='fall.png'                 WHERE id=17;
+UPDATE timeline SET img='halloween.png'            WHERE id=18;
+UPDATE timeline SET img='thanksgiving.png'         WHERE id=19;
+UPDATE timeline SET img='christmas.png'            WHERE id=20;
+UPDATE timeline SET img='christmas.png'            WHERE id=21;

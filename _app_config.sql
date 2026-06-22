@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS app_config (k TEXT PRIMARY KEY, v TEXT);
+INSERT INTO app_config (k, v) VALUES ('des_cap','90') ON CONFLICT(k) DO NOTHING;
